@@ -134,7 +134,60 @@ a.btn{display:inline-block;text-decoration:none;box-sizing:border-box}
 .rs i{display:block;font-style:normal;font-size:21px}.rs.f{border-style:solid;border-color:var(--kc,#8fdcff)}.rs span{display:block;font-size:8px;opacity:.6;font-weight:400}
 #pick{background:rgba(3,6,14,.78)}#pklist{max-height:48vh;overflow:auto;display:grid;gap:6px;margin-bottom:8px;touch-action:pan-y}
 .pk{display:block;width:100%}.pk b{font-size:13px}.pk.cur{border-color:var(--ice);background:rgba(143,220,255,.2)}.pk em{font-style:normal;opacity:.7;font-size:10px;float:right}
-</style></head><body>
+</style>
+<style>
+/* ===== v3 landscape: controls float over the arena, sized from screen height (small, thumb zones) ===== */
+@media all{
+ #app{display:block;width:100%;padding:0}
+ #frame{position:fixed;inset:0;margin:0;border:0;border-radius:0;max-height:none;aspect-ratio:auto;box-shadow:none}
+ #hud{top:calc(4px + env(safe-area-inset-top,0px));padding:0 calc(10px + env(safe-area-inset-right,0px)) 0 calc(10px + env(safe-area-inset-left,0px))}
+ #buffs{left:calc(10px + env(safe-area-inset-left,0px));top:36px}
+ #pad{--u:clamp(34px,min(10vh,12vw),48px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);display:block;position:fixed;inset:0;z-index:5;pointer-events:none}
+ #padL{position:absolute;left:0;bottom:0;width:44%;height:62%;min-height:0;pointer-events:none}
+ #zone{pointer-events:auto;border-radius:0;background:none}
+ #padR{position:absolute;inset:0;min-height:0;pointer-events:none}
+ #cl{position:absolute;inset:0;width:auto;height:auto;transform:none;filter:none}
+ #cl .b,#slots .slot{pointer-events:auto}
+ .b{font-size:calc(var(--u)*.26);border-width:1.5px}
+ #bF{width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);font-size:calc(var(--u)*.3);right:calc(var(--u)*.4 + var(--sr));bottom:calc(var(--u)*.4 + var(--sb))}
+ #bD,#bB,#bJ{width:calc(var(--u)*1.1);height:calc(var(--u)*1.1)}
+ #bD{right:calc(var(--u)*2.1 + var(--sr));bottom:calc(var(--u)*.5 + var(--sb))}
+ #bB{right:calc(var(--u)*2.0 + var(--sr));bottom:calc(var(--u)*1.9 + var(--sb))}
+ #bJ{right:calc(var(--u)*.6 + var(--sr));bottom:calc(var(--u)*2.1 + var(--sb))}
+ #slots{position:absolute;inset:0;display:block;margin:0}
+ .slot{position:absolute;width:var(--u);height:var(--u);border-radius:50%;margin:0}
+ .slot .sn,.slot .lb{display:none}.slot .ic{font-size:calc(var(--u)*.42)}.slot .k{left:50%;top:-1px;transform:translateX(-50%);font-size:9px;opacity:.85}.slot .tm{font-size:calc(var(--u)*.38)}
+ .slot:nth-child(1){right:calc(var(--u)*.5 + var(--sr));bottom:calc(var(--u)*3.5 + var(--sb))}
+ .slot:nth-child(2){right:calc(var(--u)*1.7 + var(--sr));bottom:calc(var(--u)*3.3 + var(--sb))}
+ .slot:nth-child(3){right:calc(var(--u)*3.3 + var(--sr));bottom:calc(var(--u)*2.4 + var(--sb))}
+ .slot:nth-child(4){right:calc(var(--u)*3.6 + var(--sr));bottom:calc(var(--u)*1.0 + var(--sb))}
+}
+#bW{width:calc(var(--u)*.9);height:calc(var(--u)*.9);right:calc(var(--u)*.55 + var(--sr));bottom:calc(var(--u)*4.7 + var(--sb));font-size:calc(var(--u)*.5);border-color:var(--ice)}
+@media (pointer:coarse){.slot .k{display:none}}
+@keyframes nope{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.nope{animation:nope .25s}
+#dial{position:fixed;inset:0;z-index:40;touch-action:none;background:radial-gradient(circle at var(--cx) var(--cy),rgba(8,16,36,.15),rgba(3,6,14,.6))}
+#dial[hidden]{display:none}
+#dring{position:absolute;border-radius:50%;touch-action:none;border:1.5px solid rgba(143,220,255,.35);box-shadow:inset 0 0 30px rgba(80,160,255,.15),0 0 24px rgba(80,160,255,.2)}
+#dring::before{content:"";position:absolute;left:-16px;top:calc(50% - 8px);border-left:11px solid var(--ice);border-top:8px solid transparent;border-bottom:8px solid transparent}
+.di{position:absolute;left:50%;top:50%;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(26,42,82,.95),rgba(9,16,32,.95));border:1.5px solid var(--line);will-change:transform;pointer-events:none}
+.di.cd{filter:grayscale(.8) brightness(.7)}
+#dzone{position:absolute;inset:calc(var(--dz,40px)*-1);border-radius:50%;touch-action:none}
+#dhub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid var(--ice);background:rgba(8,16,36,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;font-weight:800;touch-action:none}
+#dhub b{font-size:12px;line-height:1.15}#dhub i{font-style:normal;font-size:9px;opacity:.65;margin-top:2px}
+#bP{width:calc(var(--u)*.95);height:calc(var(--u)*.95);right:calc(var(--u)*4.95 + var(--sr));bottom:calc(var(--u)*1.3 + var(--sb));font-size:calc(var(--u)*.46);border-color:#7dffb0;overflow:visible}
+#bP .n{position:absolute;right:-4px;bottom:-4px;min-width:16px;height:16px;border-radius:8px;background:#0b1430;border:1px solid #7dffb0;font-size:10px;line-height:15px;text-align:center}
+#bP .cv{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(3,8,20,.8) var(--pp,0%),transparent 0);pointer-events:none}
+#bP.off{opacity:.4}
+#bP.hold::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #7dffb0;animation:holdr .45s linear}
+@keyframes holdr{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+#tip{display:none}
+@media (orientation:portrait){#pad:not([hidden])+#tip{display:flex;align-items:center;gap:8px;position:fixed;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top,0px));z-index:6;background:rgba(10,20,40,.78);border:1px solid var(--line);border-radius:14px;padding:5px 6px 5px 12px;font-size:11px;white-space:nowrap}}
+#tip button{background:var(--ice);color:#06101f;border:0;border-radius:10px;padding:5px 10px;font-weight:800;font-size:11px}
+#tip button.x{background:none;color:var(--ink);opacity:.7;padding:5px 7px}
+#tip.gone{display:none!important}
+</style>
+</head><body>
 <div id="app">
  <div id="frame">
   <div id="stage"></div>
@@ -152,10 +205,12 @@ a.btn{display:inline-block;text-decoration:none;box-sizing:border-box}
   <div id="padL"><div id="zone"></div><div id="stick"><i id="knob"></i></div></div>
   <div id="padR"><div id="cl">
    <button class="b" id="bJ">JUMP<br>×2</button><button class="b" id="bD">DASH</button>
-   <button class="b" id="bB">BLOCK</button><button class="b" id="bF">FIGHT</button>
+   <button class="b" id="bB">BLOCK</button><button class="b" id="bW">⟳</button><button class="b" id="bP"><span class="cv"></span>🧪<span class="n">0</span></button><button class="b" id="bF">FIGHT</button>
   </div></div>
  </div>
+ <div id="tip"><span>Landscape works best</span><button id="tipGo">Rotate</button><button class="x" id="tipX">✕</button></div>
 </div>
+<div id="dial" hidden><div id="dring"><div id="dzone"></div><div id="dhub"><b></b><i></i></div></div></div>
 <div class="ov bot" id="menu"><div class="panel">
  <h1>Niflheim Battle Arena</h1><div class="sub">Session 2 · Moonlit Colosseum. Pick a fight.</div>
  <div class="grid">
@@ -800,7 +855,7 @@ const KIC={strike:'⚔',guard:'🛡',barrier:'🔰',buff:'⚔',weaken:'⬇',heal
 function qsDemo(){const d=P?P.dmg:12,m=(id,n,ic,kind,cd,fx,label)=>({id,name:n,icon:ic,kind,cd,fx,label});
  return[m('d1','Heavy Strike','💥','strike',8,{kind:'strike',hits:1,pct:150,stat:'atk',dmg:Math.round(d*1.5)},'Damage'),m('d2','Iron Guard','🛡','guard',14,{kind:'guard',pct:30,dur:4},'Guard'),
   m('d3','Field Dressing','💚','heal',20,{kind:'heal',pct:12,dur:4},'Heal'),m('d4','Ember Bolt','🔥','strike',6,{kind:'strike',hits:1,pct:120,stat:'matk',dmg:Math.round(d*1.2)},'Damage')]}
-function qsReset(){fxClear();QS.uses={};QS.cd={};QS.fx=[];QS.proj.forEach(p=>scene.remove(p.m));QS.proj=[];
+function qsReset(){potReset();fxClear();QS.uses={};QS.cd={};QS.fx=[];QS.proj.forEach(p=>scene.remove(p.m));QS.proj=[];
  ['gT','gP','evT','evP','dodge1','buT','buP','cnT','cnD','hotT','hotR','barV','barT','hasT','hasP','swT','swP'].forEach(k=>P[k]=0);['weakT','weakP','markT','markP','slT','slP'].forEach(k=>E[k]=0);
  P.spd0=P.spd;P.atkDur0=P.atkDur;E.spd0=E.spd;if(!(DATA&&DATA.quick))QS.slots=qsDemo();else QS.slots=DATA.quick.slots.slice();qsBuild()}
 function qsBuild(){const box=$('slots');box.innerHTML='';QS.el=QS.slots.map((d,i)=>{const b=document.createElement('button');b.className='slot'+(d?'':' empty')+(DUELTOK?' off':'');if(d)b.dataset.kind=d.kind;
@@ -820,7 +875,7 @@ const _hurt=hurt;hurt=function(t,from,raw,kb){
   P.hotT=0}
  if(t===E&&E.markT>0&&!PVP)raw*=1+E.markP;
  return _hurt(t,from,raw,kb)};
-function qsTick(dt){
+function qsTick(dt){potTick(dt);
  for(const k in QS.cd)if(QS.cd[k]>0)QS.cd[k]-=dt;
  ['gT','buT','evT','swT','hasT','barT','cnT','dodge1'].forEach(k=>{if(P[k]>0){P[k]-=dt;if(P[k]<=0){if(k==='barT')P.barV=0;if(k==='gT')P.gP=0}}});
  ['weakT','markT','slT'].forEach(k=>{if(E[k]>0)E[k]-=dt});
@@ -837,11 +892,13 @@ function qsStrike(d){const f=d.fx,dir=E.x>=P.x?1:-1;P.face=dir;
  if(f.stat==='matk'){P.atk=0;qsBolt(0xb48cff,()=>{});go(Math.max(.12,Math.abs(E.x-P.x)/22));return}
  const dist=Math.abs(E.x-P.x);if(dist>P.reach+.5){P.vx+=dir*Math.min(18,(dist-P.reach)*7);P.dash=.16;P.inv=.16}
  go(.16)}
-function cast(i){
- if(PVP||DUELTOK)return;const d=QS.slots[i];
- if(S!=='fight'){return}
- if(!d){toast('Empty slot. Set it up before the fight.');return}
- if(!P||P.dead||P.stun>0||(QS.cd[d.id]||0)>0)return;
+function nope(el){if(el){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope')}try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}
+function cast(i){const d=QS.slots[i];if(!d&&S==='fight'&&!PVP&&!DUELTOK){toast('Empty slot. Set it up before the fight.');return}castD(d,QS.el[i])}
+function castD(d,el){
+ if(PVP||DUELTOK||S!=='fight'||!d)return;
+ if(!P||P.dead||P.stun>0)return;
+ if((QS.cd[d.id]||0)>0){nope(el);return}
+ P.atk=0;P.hit=false;
  const f=d.fx,x0=P.x;
  switch(f.kind){
   case'strike':qsStrike(d);break;
@@ -869,7 +926,7 @@ function readyFor(j){kind=j.foe.rig;const mn=MODEL_OF[kind];if(mn&&!MODELS.t[mn]
 function readyDraw(){const box=$('rslots');box.innerHTML='';QS.slots.forEach((d,i)=>{const b=document.createElement('button');b.className='rs'+(d?' f':'');if(d)b.dataset.kind=d.kind;b.style.setProperty('--kc',d?({strike:'#ff7a7a',heal:'#7dffb0',guard:'#8fdcff',buff:'#ffd166'}[d.kind]||'#c9b6ff'):'#8fdcff');
   b.innerHTML=d?`<i>${d.icon}</i>${d.name.replace(/</g,'&lt;')}<span>${d.label} · ${d.cd}s</span>`:'<i>＋</i>Empty<span>tap to set</span>';b.onclick=()=>qsPick(i);box.appendChild(b)})}
 let pickI=0;
-function qsPick(i){if(!DATA||!DATA.quick){toast('Open a battle link from Niflheim to set skills');return}pickI=i;$('pk1').textContent='Slot '+(i+1);const l=$('pklist');l.innerHTML='';
+function qsPick(i){$('pkclear').hidden=false;document.querySelector('#pick .sub').textContent='Choose the skill for this slot';if(!DATA||!DATA.quick){toast('Open a battle link from Niflheim to set skills');return}pickI=i;$('pk1').textContent='Slot '+(i+1);const l=$('pklist');l.innerHTML='';
  const u=DATA.quick.usable||[];if(!u.length){l.innerHTML='<div class="sub">You have no fight skills yet. Unlock some on the Skills page.</div>'}
  u.forEach(d=>{const at=QS.slots.findIndex(x=>x&&x.id===d.id),b=document.createElement('button');b.className='card pk'+(at===i?' cur':'');
   b.innerHTML=`<b>${d.icon} ${d.name.replace(/</g,'&lt;')}</b><em>${d.label} · ${d.cd}s${at>=0&&at!==i?' · slot '+(at+1):''}</em><span>${String(d.text||'').replace(/</g,'&lt;')}</span>`;b.onclick=()=>qsSave(i,d.id);l.appendChild(b)});show('pick',1)}
@@ -883,7 +940,7 @@ const API_BASE='https://ariel-bot-38kh.onrender.com';
 let DATA=null,TICKET=new URLSearchParams(location.search).get('t');
 async function reportResult(r){if(!TICKET){console.log('battle result (dev mode)',r);return null}
  try{const x=await fetch(API_BASE+'/api/niflheim/battle/result',{credentials:'include',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,...r})});return await x.json()}catch(e){return{error:'Result could not be sent.'}}}
-function finish(win,tm){S='over';const rp=reportResult({won:!!win,timeUp:!!tm,foe:kind,secondsLeft:Math.max(0,Math.round(tl)),playerHp:P.hp,foeHp:E.hp,skillUses:QS.uses});const f=FOES[kind];setTimeout(()=>{
+function finish(win,tm){S='over';const rp=reportResult({won:!!win,timeUp:!!tm,foe:kind,secondsLeft:Math.max(0,Math.round(tl)),playerHp:P.hp,foeHp:E.hp,skillUses:QS.uses,potionUses:POT.used});const f=FOES[kind];setTimeout(()=>{
  $('rt').textContent=win?'Victory':tm?'Time up':'Defeated';
  $('rs').textContent=win?`${tm?'Time up, you led on HP.':f.n+' falls.'} Claiming your rewards…`:tm?'Time ran out and you were behind. No rewards this time.':'You were knocked out. No rewards this time.';
  show('res',1);show('pad',0);$('rl').innerHTML='';$('rp').textContent='';rp.then(x=>{if(!x)return;$('rs').textContent=x.error||x.summary;if(x.error)return;$('rl').innerHTML=(x.rewards||[]).map(l=>'<li>'+String(l).replace(/\*/g,'').replace(/</g,'&lt;')+'</li>').join('');const q=x.player;if(q)$('rp').textContent='Lv '+q.level+' · XP '+q.xp+'/'+q.xp_needed+' · HP '+q.hp+'/'+q.max_hp+(q.ap?' · '+q.ap+' AP to spend':'')})},1200)}
@@ -942,7 +999,7 @@ function pvpEnd(m){if(!PVP||PVP.over)return;PVP.over=true;try{PVP.ws&&PVP.ws.clo
  setTimeout(()=>{$('rt').textContent=T[m.outcome]||'Duel over';$('rs').textContent=[m.reason,m.summary].filter(Boolean).join(' ');
   $('again').style.display='none';show('res',1);show('pad',0)},m.outcome==='win'||m.outcome==='loss'?1200:200)}
 /* ---------- loop ---------- */
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000||0);last=now;time+=dt;
+let TS=1;function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000||0)*TS;last=now;time+=dt;
  if(S==='fight'||S==='over'){
   if(S==='fight'){
    const mx=kmx()||inp.mx;
@@ -967,6 +1024,72 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
  cam.position.set(camX*.9+(Math.random()-.5)*shake,2.6+camD*.22+(Math.random()-.5)*shake,camD);cam.lookAt(camX,.9,-1);cam.updateMatrixWorld();
  [[P,'tP'],[E,'tE']].forEach(([e,id])=>{const v=new T.Vector3(e.x,e.y+e.h+.25,0).project(cam),el=$(id);el.style.display=S==='menu'?'none':'block';el.style.left=(v.x*.5+.5)*FW()+'px';el.style.top=(-v.y*.5+.5)*FH()+'px'});
  renderer.render(scene,cam)}
+
+/* ---------- skill dial: spin through every skill, loops forever ---------- */
+const DL={on:0,pos:0,vel:0,drag:0,a0:0,t0:0,items:[],els:[],R:110,sz:40,idle:0,lastSel:-1,lt:0};
+const dial=$('dial'),dring=$('dring'),dhub=$('dhub');
+const dlSel=()=>{const n=DL.items.length;return((Math.round(DL.pos)%n)+n)%n};
+function dlOpen(){if(S!=='fight'||PVP||DUELTOK||DL.on)return;const L=(DATA&&DATA.quick&&DATA.quick.usable)||(DATA&&DATA.quick?[]:qsDemo());if(!L.length){toast('No skills yet');return}
+ DL.items=L;DL.on=1;DL.vel=0;DL.idle=0;DL.lastSel=-1;DL.lt=performance.now();TS=.2;
+ const W=innerWidth,H=innerHeight,R=Math.max(70,Math.min(H*.34,W*.3,130)),sz=R*.36;DL.R=R;DL.sz=sz;dial.style.setProperty('--dz',(sz*1.3)+'px');
+ const cx=W-R-sz-26,cy=H>W?H*.58:H*.52;dial.style.setProperty('--cx',cx+'px');dial.style.setProperty('--cy',cy+'px');
+ Object.assign(dring.style,{width:2*R+'px',height:2*R+'px',left:(cx-R)+'px',top:(cy-R)+'px'});
+ Object.assign(dhub.style,{width:R*.95+'px',height:R*.95+'px'});
+ dring.querySelectorAll('.di').forEach(e=>e.remove());
+ DL.els=L.map(d=>{const e=document.createElement('div');e.className='di';e.style.width=e.style.height=sz+'px';e.style.fontSize=sz*.5+'px';e.textContent=d.icon;dring.insertBefore(e,dhub);return e});
+ dial.hidden=false;dlDraw();requestAnimationFrame(dlTick)}
+function dlClose(){DL.on=0;DL.drag=0;TS=1;dial.hidden=true}
+function dlDraw(){const n=DL.items.length,st=360/n;
+ DL.els.forEach((e,i)=>{const th=(i-DL.pos)*st*Math.PI/180,c=(Math.cos(th)+1)/2,x=-DL.R*Math.cos(th),y=DL.R*Math.sin(th),sc=.55+.75*c*c*c;
+  e.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(${sc})`;e.style.opacity=.3+.7*Math.pow(c,1.4);e.style.zIndex=Math.round(c*10);
+  e.classList.toggle('cd',(QS.cd[DL.items[i].id]||0)>0)});
+ const d=DL.items[dlSel()],r=Math.ceil(QS.cd[d.id]||0);dhub.firstChild.textContent=d.name;dhub.lastChild.textContent=r>0?r+'s':(d.label||'')+' · tap'}
+function dlTick(now){if(!DL.on)return;if(S!=='fight'||(P&&P.dead)){dlClose();return}
+ const dt=Math.min(.05,(now-DL.lt)/1000||0);DL.lt=now;
+ if(!DL.drag){if(Math.abs(DL.vel)>.9){DL.pos+=DL.vel*dt;DL.vel*=Math.exp(-dt*1.8);DL.idle=0}
+  else{DL.vel=0;const t=Math.round(DL.pos);DL.pos+=(t-DL.pos)*(1-Math.exp(-dt*14));DL.idle+=dt;if(DL.idle>4){dlClose();return}}}
+ const s=dlSel();if(s!==DL.lastSel){if(DL.lastSel>=0)try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}DL.lastSel=s}
+ dlDraw();requestAnimationFrame(dlTick)}
+const dAng=e=>{const r=dring.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
+dring.addEventListener('pointerdown',e=>{if(e.target===dhub||dhub.contains(e.target))return;DL.drag=1;DL.vel=0;DL.a0=dAng(e);DL.t0=performance.now();dring.setPointerCapture(e.pointerId)});
+dring.addEventListener('pointermove',e=>{if(!DL.drag)return;const a=dAng(e);let da=a-DL.a0;if(da>180)da-=360;if(da<-180)da+=360;DL.a0=a;const dp=da/(360/DL.items.length),now=performance.now(),dt=Math.max(.008,(now-DL.t0)/1000);DL.t0=now;DL.pos+=dp;DL.vel=DL.vel*.6+(dp/dt)*.4});
+['pointerup','pointercancel'].forEach(n=>dring.addEventListener(n,()=>{DL.drag=0}));
+dhub.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const d=DL.items[dlSel()];if((QS.cd[d.id]||0)>0){nope(dhub);return}castD(d);dlClose()});
+dial.addEventListener('pointerdown',e=>{if(e.target===dial)dlClose()});
+$('bW').addEventListener('pointerdown',e=>{e.preventDefault();DL.on?dlClose():dlOpen()});
+addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)DL.on?dlClose():dlOpen()});
+
+/* ---------- potion button: tap = drink the assigned potion, hold = assign one from your inventory ---------- */
+const POT={used:{},cd:0,sel:null};
+const potList=()=>(DATA&&DATA.quick&&DATA.quick.potions)||(DATA&&DATA.quick?[]:[{name:'Demo Potion',count:3,heal:30}]);
+const potCd=()=>(DATA&&DATA.quick&&DATA.quick.potion_cd)||10;
+const potLeft=p=>p?p.count-(POT.used[p.name]||0):0;
+function potCur(){const L=potList();return L.find(p=>p.name===POT.sel)||L.find(p=>DATA&&DATA.quick&&p.name===DATA.quick.potion)||L[0]||null}
+function potReset(){POT.used={};POT.cd=0}
+function potTick(dt){if(POT.cd>0)POT.cd-=dt;const b=$('bP'),p=potCur(),l=potLeft(p);b.style.display=(PVP||DUELTOK)?'none':'';
+ b.querySelector('.n').textContent=p?l:'+';b.classList.toggle('off',!p||l<=0);b.style.setProperty('--pp',POT.cd>0?(POT.cd/potCd()*100).toFixed(1)+'%':'0%')}
+function potUse(){if(S!=='fight'||!P||P.dead||PVP||DUELTOK)return;const p=potCur(),b=$('bP');
+ if(!p){toast('No potions. Hold the button to pick one.');return}
+ if(potLeft(p)<=0){nope(b);toast('Out of '+p.name);return}
+ if(POT.cd>0){nope(b);return}
+ if(P.hp>=P.max){toast('Already at full HP');return}
+ const h=Math.min(p.heal,P.max-P.hp);P.hp+=h;POT.used[p.name]=(POT.used[p.name]||0)+1;POT.cd=potCd();pop(P,'+'+Math.round(h),'#7dffb0')}
+function potPick(){if(PVP||DUELTOK){toast('Potions are off in PvP');return}const L=potList(),cur=potCur(),l=$('pklist');
+ $('pk1').textContent='Potion';$('pkclear').hidden=true;document.querySelector('#pick .sub').textContent='Choose the potion for the quick button';l.innerHTML='';
+ if(!L.length)l.innerHTML='<div class="sub">You have no potions. Buy some in the shop.</div>';
+ L.forEach(p=>{const b=document.createElement('button');b.className='card pk'+(cur&&cur.name===p.name?' cur':'');b.innerHTML=`<b>🧪 ${p.name.replace(/</g,'&lt;')}</b><em>+${p.heal} HP · x${potLeft(p)}</em>`;b.onclick=()=>potSet(p.name);l.appendChild(b)});
+ if(S==='fight')TS=.2;show('pick',1)}
+async function potSet(name){POT.sel=name;show('pick',0);TS=1;toast('Potion: '+name);
+ if(DATA&&DATA.quick)try{const r=await fetch(API_BASE+'/api/niflheim/arena/slots',{credentials:'include',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({potion:name})});const j=await r.json();if(r.ok&&!j.error)DATA.quick=j}catch(e){}}
+$('pkx').addEventListener('click',()=>{TS=1});
+const bP=$('bP');let potT=0,potHeld=0;
+bP.addEventListener('pointerdown',e=>{e.preventDefault();potHeld=0;bP.classList.add('hold');potT=setTimeout(()=>{potT=0;potHeld=1;bP.classList.remove('hold');potPick()},450)});
+['pointerup','pointercancel','pointerleave'].forEach(n=>bP.addEventListener(n,()=>{if(!potT)return;clearTimeout(potT);potT=0;bP.classList.remove('hold');if(n==='pointerup')potUse()}));
+addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat)potUse()});
+/* ---------- portrait note: never blocks the fight; Rotate asks the phone to flip ---------- */
+async function goLand(){const el=document.documentElement;try{if(!document.fullscreenElement&&el.requestFullscreen)await el.requestFullscreen();if(screen.orientation&&screen.orientation.lock){await screen.orientation.lock('landscape');return}}catch(e){}toast('Turn your phone sideways (auto-rotate must be on)')}
+$('tipGo').addEventListener('pointerdown',e=>{e.preventDefault();goLand()});
+$('tipX').addEventListener('pointerdown',e=>{e.preventDefault();$('tip').classList.add('gone')});
 setStyle(0);spawn('ai');camD=15;requestAnimationFrame(loop);
 async function boot(){if(!TICKET)return;document.body.classList.add('srv');show('menu',0);
  try{const r=await fetch(API_BASE+'/api/niflheim/battle/'+encodeURIComponent(TICKET),{credentials:'include'}),j=await r.json();
