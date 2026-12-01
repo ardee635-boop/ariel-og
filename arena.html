@@ -719,13 +719,354 @@ function knightRig(H,boss){
 function modelRig(k){
  const r=k==='boar'?boarRig(1.25):k==='boar_boss'?boarRig(3.1,1):k==='wolf'?wolfRig(1.05):k==='spider'?spiderRig(.85):k==='spider_boss'?spiderRig(2.3,1):k==='golem'?golemRig(2.4):k==='golem_boss'||k==='boss'?golemRig(4.3,1):k==='knight'?knightRig(2.4):k==='guardian'?knightRig(4.9,2):knightRig(4.2,1);
  return r||makeRig1(k==='knight'||k==='guardian'?'ai':k==='boar'||k==='wolf'||k==='spider'?'slime':'boss')}
-const makeRig=k=>MODEL_OF[k]?modelRig(k):makeRig1(k);
+
+/* ===== HERO · the player model (Hero rig v10.2, painted). Files: models/hero_main.glb (v8 rig + mesh + clips), hero_old.glb (v4 rig + baked gaits), hero_tex.jpg.
+   The hero's own animation system is ported as-is (FK key poses + 2-bone IK on an old rig, retargeted onto the new skeleton):
+   idle/block = Ready, attack = the 3-hit combo, jump = the Jump set, move = baked Walk/Jog/Run/Sprint, ROLL = the Dive Roll. ===== */
+const HERO={ok:0,done:0};
+const H_TY={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array},H_NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
+function heroGLB(bin){const dv=new DataView(bin),jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,jl))),bo=20+jl+8;
+ const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],o=bo+(v.byteOffset||0)+(a.byteOffset||0),Ty=H_TY[a.componentType];return new Ty(bin.slice(o,o+a.count*H_NC[a.type]*Ty.BYTES_PER_ELEMENT))};
+ return{J,acc}}
+function loadHero(){
+ if(HERO.p)return HERO.p;
+ const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r});
+ return HERO.p=Promise.race([
+  Promise.all([get('models/hero_main.glb').then(r=>r.arrayBuffer()),get('models/hero_old.glb').then(r=>r.arrayBuffer()),new Promise((ok,no)=>{const t=new T.TextureLoader().load('models/hero_tex.jpg',ok,undefined,no);})]).then(([a,b,tex])=>{
+   const M=heroGLB(a),GO=heroGLB(b),J=M.J,acc=M.acc,pr=J.meshes[0].primitives[0],at=pr.attributes,g=new T.BufferGeometry();
+   g.setAttribute('position',new T.BufferAttribute(acc(at.POSITION),3));g.setAttribute('normal',new T.BufferAttribute(acc(at.NORMAL),3));g.setAttribute('uv',new T.BufferAttribute(acc(at.TEXCOORD_0),2));
+   g.setAttribute('skinIndex',new T.BufferAttribute(acc(at.JOINTS_0),4));g.setAttribute('skinWeight',new T.BufferAttribute(acc(at.WEIGHTS_0),4));g.setIndex(new T.BufferAttribute(acc(pr.indices),1));
+   g.computeBoundingBox();
+   tex.flipY=false;tex.anisotropy=8;if('colorSpace' in tex)tex.colorSpace=T.SRGBColorSpace;else tex.encoding=T.sRGBEncoding;
+   const mat=new T.MeshStandardMaterial({color:0xffffff,map:tex,roughness:.8,metalness:0,side:T.DoubleSide});mat.skinning=true;
+   const jn=J.skins[0].joints;
+   Object.assign(HERO,{J,acc,GO,accO:GO.acc,g,mat,ibm:acc(J.skins[0].inverseBindMatrices),FLOORY:J.nodes[jn[0]].translation?J.nodes[jn[0]].translation[1]:-1,
+    box:g.boundingBox.clone(),jump:heroBuildJump(),roll:heroBuildRoll(),ok:1});
+  }),
+  new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),15000))
+ ]).catch(x=>console.warn('hero model failed, using the built-in knight',x)).then(()=>{HERO.done=1;[P,...AIS()].forEach(e=>e&&(e.rk||e.kind)==='p'&&reskin(e))})}
+
+const HK=(t,n,s,h,sp,hd,La,LF,RF,T,D)=>({t,n,s,h,sp,hd,La,LF,RF,T,D});
+const KSC=[
+HK(0,'Ready',1,[0, -0.08, 0, 0, 6, 0],[4, -6, 0],[0, 8, 0],[-25, 0, 25, -40, 0],[0.3, 0.3, 20, 0, 0],[-0.3, -0.26, -20, 0, 0],[-0.3, -0.28, 0.15],[-0.7, -0.65, 0.3]),
+HK(0.3,'1 Wind',0.8,[-0.1, -0.13, -0.06, -15, 6, -4],[6, -45, -6],[0, 28, 0],[-70, 10, 35, -50, 0],[0.32, 0.3, 24, 0, 0],[-0.32, -0.26, -28, 0, 0],[-0.6, -0.02, -0.05],[-1, 0.1, -0.25]),
+HK(0.42,'1 Slash',1.5,[0.04, -0.17, 0.12, 10, 10, 3],[6, 25, 3],[0, -10, 0],[10, 0, 60, -25, 0],[0.36, 0.36, 24, 0.02, 0],[-0.34, -0.26, -24, 0, 25],[-0.1, -0.02, 0.38],[0, 0, 1]),
+HK(0.56,'1 Follow',1,[0.1, -0.15, 0.2, 24, 8, 6],[8, 48, 5],[0, -32, 0],[-15, 10, 65, -15, 0],[0.36, 0.38, 26, 0, 0],[-0.34, -0.24, -22, 0, 32],[0.1, -0.02, 0.3],[1, 0.05, 0.25]),
+HK(0.86,'2 Wind',0.8,[-0.07, -0.25, 0.1, -8, 14, -4],[3, -20, -8],[-6, 12, 0],[-30, 0, 40, -60, 0],[0.34, 0.34, 22, 0, 0],[-0.32, -0.22, -22, 0, 18],[-0.35, 0.34, 0],[-0.55, 0.85, -0.1]),
+HK(0.98,'2 Slash',1.5,[0, -0.02, 0.45, 12, 12, 4],[12, 28, 6],[-4, -12, 0],[10, 0, 55, -20, 0],[0.28, 0.62, 18, 0.18, 0],[-0.28, -0.1, -20, 0.12, 45],[-0.08, 0.14, 0.4],[0.2, 0.2, 1]),
+HK(1.12,'2 Follow',1,[0.1, -0.1, 0.62, 28, 8, 6],[14, 50, 8],[-4, -30, 0],[-10, 0, 75, -15, 0],[0.3, 0.78, 22, 0.04, 0],[-0.3, 0.1, -20, 0.05, 30],[0.14, -0.12, 0.28],[0.9, -0.45, 0.35]),
+HK(1.34,'Recover',1,[0, -0.2, 0.56, 4, 10, 0],[5, 10, 0],[0, -8, 0],[-25, 0, 30, -45, 0],[0.32, 0.8, 22, 0, 0],[-0.3, 0.3, -20, 0, 0],[-0.3, -0.22, 0.2],[-0.6, -0.5, 0.5]),
+HK(1.72,'3 Wind',0.8,[0, 0, 0.58, 0, -4, 0],[-10, 0, 0],[-14, 0, 0],[-150, 0, 10, -40, 1],[0.28, 0.8, 18, 0.03, 0],[-0.28, 0.3, -18, 0.03, 0],[-0.08, 0.4, 0.05],[0, 1, -0.25]),
+HK(1.86,'3 Slash',1.6,[0, -0.22, 0.75, 0, 16, 0],[24, 0, 0],[-6, 0, 0],[-95, 0, 10, -25, 1],[0.38, 1.1, 26, 0, 0],[-0.38, 0.22, -26, 0, 40],[-0.08, -0.18, 0.36],[0, -0.55, 0.85]),
+HK(2,'3 Follow',1,[0, -0.28, 0.8, -6, 18, 0],[28, -6, 0],[-6, 0, 0],[-60, 10, 25, -20, 0.8],[0.4, 1.1, 28, 0, 0],[-0.4, 0.24, -28, 0, 45],[-0.14, -0.26, 0.28],[-0.1, -0.8, 0.55]),
+HK(2.45,'End',1,[0, -0.1, 0.85, 0, 8, 0],[8, -4, 0],[-2, 4, 0],[-25, 0, 25, -40, 0],[0.36, 1.12, 22, 0, 0],[-0.36, 0.55, -22, 0, 0],[-0.3, -0.28, 0.15],[-0.7, -0.6, 0.35])];
+const H_FLC=['h','sp','hd','La','LF','RF','T','D'],H_FLR=['h','sp','hd','La','LF','RF','HL','HR','D','BL','BR','C','SW','FL'],hcl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const H_COMBO={KS:KSC,N:KSC.length,TOT:2.9,FL:H_FLC};
+function heroBuildJump(){const JP={h:.55,g:12,crouch:.2,lean:30,spread:50,tuck:1,lead:'L',ant:.3,rec:.45,plant:true},p=JP,A=p.spread/60,H=p.h,Tk=p.tuck,Ln=p.lean,c=p.crouch,Ta=2*Math.sqrt(2*H/p.g),yT=.1,y0=-.06,
+ t1=p.ant,t2=t1+.14,t3=t2+Ta*.22,t4=t2+Ta*.5,t5=t2+Ta*.78,t6=t2+Ta,t7=t6+.1,t8=t7+p.rec,tot=t8+.35,ld=p.lead==='L',k=[];
+ // feet: w=half stance, zl/zt=lead/trail z, el/et=extra knee-tuck lift, pl/pt=toe-down pitch, dy=hips rise (feet follow)
+ const FT=(w,zl,zt,yaw,dy,el,et,pl,pt)=>ld?[[w,zl,yaw,dy+el,pl],[-w,zt,-yaw,dy+et,pt]]:[[w,zt,yaw,dy+et,pt],[-w,zl,-yaw,dy+el,pl]];
+ const add=(t,n,h,sp,La,ft,T,Dv,hid)=>{const o=HK(t,n,1,h,sp,[-(h[4]+sp[0])*.55,0,0],La,ft[0],ft[1],T,Dv);if(hid)o.hid=1;k.push(o)};
+ const pl=p.plant;
+ add(0,'1 Ready',[0,y0,0,0,3,0],[3,-4,0],[-10,0,16,-30,0],FT(.26,.04,.04,10,0,0,0,0,0),[-.32,-.3,-.02],[-.45,-.65,-.6]);
+ add(t1,'2 Crouch',[0,y0-c,.1,-6,.55*Ln,0],[.6*Ln,-10,0],[30,0,A*28,-20,0],FT(.3,.12,-.02,12,0,0,0,0,0),[-.38,-.12,-.3],[-.35,-.3,-.88]);
+ add(t2,'3 Take Off',[0,yT,.14,-4,.35*Ln,0],[.45*Ln,-6,0],[-35,0,A*40,-25,0],FT(.26,.12,-.04,6,0,.05,0,0,35),[-.45,0,-.35],[-.3,-.1,-.95]);
+ add(t3,'4 Ascend',[0,yT+.686*H,.16,0,.2*Ln,0],[.28*Ln,4,2],[-50,0,A*45,-35,0],FT(.24,.2,-.18,6,.686*H,Tk*.3,Tk*.16,25,40),[-(.45+.2*A),.1,-.25],[-.5,-.25,-.8]);
+ add(t4,'5 Apex',[0,yT+H,.14,2,.08*Ln,3],[.1*Ln,6,3],[-25,0,A*60,-25,0],FT(.22,.22,-.2,4,H,Tk*.42,Tk*.22,25,45),[-(.5+.25*A),.12+.1*A,-.15],[-.6,-.35,-.7]);
+ add(t5,'6 Descend',[0,yT+.686*H,.12,0,.3*Ln,0],[.3*Ln,0,0],[-10,0,A*55,-30,0],FT(.24,.24,-.12,4,.686*H,Tk*.18,Tk*.1,15,25),[-(.45+.15*A),0,-.2],[-.55,-.45,-.7]);
+ add(t6,'6 Descend',[0,yT-.04,.12,0,.35*Ln,0],[.35*Ln,0,0],[-20,0,A*48,-30,0],FT(.3,.26,-.1,6,0,0,0,0,5),[-.4,-.25,0],[-.4,-.6,-.6],true);
+ add(t7,'7 Land',[0,y0-c*1.15,.12,-4,.6*Ln,0],[.65*Ln,-8,0],[-30,0,A*50,-35,0],FT(.36,.28,-.12,10,0,0,0,0,0),pl?[-.35,-.42,.28]:[-.4,-.28,-.05],pl?[-.2,-.8,.55]:[-.4,-.6,-.6]);
+ add(t8,'8 Recover',[0,-.1,.04,0,8,0],[6,-4,0],[-15,0,A*30,-30,0],FT(.34,.2,-.04,10,0,0,0,0,0),[-.33,-.3,0],[-.5,-.65,-.55]);
+ return{KS:k,N:k.length,TOT:tot,FL:H_FLC,to:t2,land:t6,t7,t8,yT,Ta}}
+function heroBuildRoll(){const RP={R:.25,g:14,dist:1.75,crouch:.2,lean:1,reach:1,tuck:1,spd:1,slide:.25,ant:.28,rec:.4,flare:1,lead:'L',auto:true},p=RP,D=p.dist,R=p.R,g=p.g,c=p.crouch,Ln=p.lean,A=p.reach,Tk=p.tuck,S=p.spd,sl=p.slide,ld=p.lead==='L',k=[],
+ ta=Math.sqrt(2*R/g),tb=Math.sqrt(2*(R+.12)/g),t1=p.ant,t2=t1+.14,t3=t2+ta*.6,t4=t2+ta+tb*.38,t5=t2+ta+tb,t6=t5+.15/S,t7=t6+.14/S,t8=t7+.13/S+sl*.35,t9=t8+.2+sl*.3,t10=t9+p.rec,tot=t10+.3,
+ z2=.12,z3=.2+.18*D,zd=z3+.108*D,z4=.2+.42*D,z5=.2+.58*D,z6=.2+.74*D,z7=.2+.84*D,z8=.2+.9*D+sl*.7,z9=z8+.12*D+sl*.3,z10=z9+.05,zh=z5-.16,
+ tf=x=>hcl(x*Tk),TB=(x,sg,kb=1)=>[sg*.15,-.99+.68*tf(x),-.03+.12*tf(x),kb],
+ FT=(w,zl,zt,yaw,ll,lt,pl,pt)=>ld?[[w,zl,yaw,ll,pl],[-w,zt,-yaw,lt,pt]]:[[w,zt,yaw,lt,pt],[-w,zl,-yaw,ll,pl]],
+ SWV=v=>p.auto?v:1,
+ add=(t,n,o)=>{const hz=o.h[2],H7=(a,sg)=>a.length==7?a:[a[0],a[1],a[2],sg*.3,.16,hz+.3,0];
+  const d=Object.assign({t,n,s:1,sp:[0,0,0],hd:[0,0,0],La:[0,0,0,0,0],LF:[.26,hz,0,0,0],RF:[-.26,hz,0,0,0],HL:[.2,-.3,.1,.3,.16,hz+.3,0],HR:[-.2,-.3,.1,-.3,.16,hz+.3,0],D:[0,-1,0],BL:TB(.6,1,0),BR:TB(.6,-1,0),C:[hz],SW:[0],FL:[0]},o);
+  d.HL=H7(d.HL,1);d.HR=H7(d.HR,-1);d.SW=[SWV(d.SW[0])];d.FL=[d.FL[0]*p.flare];k.push(d)};
+ let f=FT(.26,.04,.04,10,0,0,0,0);
+ add(0,'1 Ready',{h:[0,-.06,0,0,3,0],sp:[3,-4,0],hd:[-3.3,0,0],La:[-10,0,16,-30,0],LF:f[0],RF:f[1],HR:[-.32,-.3,-.02],D:[-.45,-.65,-.6],SW:[1],C:[0]});
+ f=FT(.28,.22,-.08,12,0,0,0,18);
+ add(t1,'2 Lean',{h:[0,-.1-c,z2,-3,40*Ln,0],sp:[24*Ln,-6,0],hd:[-34*Ln,0,0],La:[-45,0,20,-30,0],LF:f[0],RF:f[1],HR:[-.40,-.12,-.30],D:[-.35,-.45,-.82],SW:[1],C:[z2]});
+ f=FT(.26,.34,-.02,6,0,.03,35,50);
+ add(t2,'3 Take-off',{h:[0,-.1,z3,0,58,0],sp:[8,0,0],hd:[-30,0,0],La:[0,0,0,0,1],HL:[.17,.38*A,.05],LF:f[0],RF:f[1],HR:[-.17,.38*A,.05],D:[0,1,.3],BL:[.15,-.99,-.02,.8],BR:[-.15,-.99,-.04,.8],SW:[0],C:[z3],FL:[8]});
+ add(t3,'3 Dive',{h:[0,-.06+.8*R,zd,0,88,0],sp:[-8,0,0],hd:[-44,0,0],La:[0,0,0,0,1],HL:[.17,.40*A,.05],HR:[-.17,.40*A,.05],BL:[.15,-.99,-.03,1],BR:[-.15,-.99,-.05,1],SW:[0],C:[zd],FL:[18]});
+ add(t4,'4 Tuck',{h:[0,-.08+.3*R,z4,0,138,0],sp:[48*Tk,0,0],hd:[22,0,0],La:[0,0,0,0,1],HL:[.17,.38*A,.10],HR:[-.17,.38*A,.10],BL:TB(1,1),BR:TB(.95,-1),SW:[0],C:[z4],FL:[26]});
+ add(t5,'5 Invert',{h:[0,-.17,z5,0,192,0],sp:[40*Tk,0,0],hd:[26,0,0],La:[0,0,0,0,1],HL:[.17,.38*A,.10,.20,.08,zh,1],HR:[-.17,.38*A,.10,-.20,.08,zh,1],BL:TB(.9,1),BR:TB(.86,-1),SW:[0],C:[z5],FL:[28]});
+ add(t6,'6 Roll',{h:[0,-.77,z6,0,262,0],sp:[56*Tk,0,0],hd:[24,0,0],La:[0,0,0,0,1],HL:[.12,.10,.30,.2,.08,zh,.35],HR:[-.12,.10,.30,-.2,.08,zh,.35],BL:TB(1,1),BR:TB(1,-1),SW:[0],C:[z6],FL:[22]});
+ f=FT(.26,z7+.10,z7+.02,10,0,0,0,0);
+ add(t7,'7 Catch',{h:[0,-.62,z7,0,406,0],sp:[48,0,0],hd:[-40,0,0],La:[28,0,50,-20,0],LF:f[0],RF:f[1],HR:[-.30,-.05,.30,-.30,.17,z7+.30,1],SW:[0],C:[z7],FL:[12]});
+ f=FT(.28,z8+.10,z8+.02,12,0,0,0,0);
+ add(t8,'8 Slide',{h:[0,-.63,z8,0,410,0],sp:[48,0,0],hd:[-40,0,0],La:[24,0,50,-20,0],LF:f[0],RF:f[1],HR:[-.30,-.05,.30,-.32,.17,z8+.30,1],SW:[0],C:[z8],FL:[8]});
+ f=FT(.28,z9+.10,z9-.08,10,0,0,0,5);
+ add(t9,'9 Rise',{h:[0,-.28,z9,0,388,0],sp:[22,-2,0],hd:[-28,0,0],La:[-25,0,25,-35,0],LF:f[0],RF:f[1],HR:[-.34,-.2,.05],D:[-.45,-.55,-.7],SW:[.6],C:[z9]});
+ f=FT(.26,z10+.04,z10+.04,10,0,0,0,0);
+ add(t10,'10 Equip',{h:[0,-.06,z10,0,363,0],sp:[3,-4,0],hd:[-3.3,0,0],La:[-10,0,16,-30,0],LF:f[0],RF:f[1],HR:[-.32,-.3,-.02],D:[-.45,-.65,-.6],SW:[1],C:[z10]});
+ return{KS:k,N:k.length,TOT:tot,FL:H_FLR,t1,t2,t5,t6,t7,t9,t10,stow:t2-.05,equip:t10-.08}}
+
+
+function heroRig(H){
+ if(!HERO.ok)return null;
+ const D=HERO,{J,acc,GO,accO,FLOORY}=D,THREE=T;
+const jn=J.skins[0].joints,jset=new Set(jn);
+function makeHier(){const objs=J.nodes.map((nd,i)=>{if(nd.mesh!==undefined)return null;const o=jset.has(i)?new THREE.Bone():new THREE.Group();o.name='n'+i;o.userData.disp=nd.name;
+  if(nd.translation)o.position.fromArray(nd.translation);if(nd.rotation)o.quaternion.fromArray(nd.rotation);if(nd.scale)o.scale.fromArray(nd.scale);
+  o.userData.p0=o.position.clone();o.userData.q0=o.quaternion.clone();return o});
+ J.nodes.forEach((nd,i)=>{if(objs[i])(nd.children||[]).forEach(c=>objs[c]&&objs[i].add(objs[c]))});return objs}
+const objsA=makeHier();
+const bones=jn.map(k=>objsA[k]),nb={};bones.forEach(b=>nb[b.userData.disp]=b);
+const inv=bones.map((_,i)=>new THREE.Matrix4().fromArray(D.ibm,i*16));
+const rootA=objsA[0],skelA=new THREE.Skeleton(bones,inv),I4=new THREE.Matrix4();
+const mat=D.mat.clone();mat.skinning=true;mat.userData.em=0;
+const mesh=new THREE.SkinnedMesh(D.g,mat);mesh.frustumCulled=false;mesh.bindMode='detached';
+rootA.updateMatrixWorld(true);mesh.bind(skelA,I4);
+// ================= OLD RIG (v4): hidden copy that runs the combo + baked gaits unchanged, then gets retargeted onto the v8 rig =================
+const ON=GO.J.nodes;
+const oObjs=ON.map((nd,i)=>{const o=i==0?new THREE.Group():new THREE.Bone();o.name=nd.name.replace(/\./g,'_');o.userData.disp=nd.name;if(nd.translation)o.position.fromArray(nd.translation);if(nd.rotation)o.quaternion.fromArray(nd.rotation);o.userData.q0=o.quaternion.clone();o.userData.p0=o.position.clone();return o});
+ON.forEach((nd,i)=>(nd.children||[]).forEach(c=>oObjs[i].add(oObjs[c])));
+const arm=oObjs[0],obones=oObjs.slice(1),byName={};obones.forEach(b=>byName[b.userData.disp]=b);arm.updateMatrixWorld(true);
+const hIdx=obones.findIndex(b=>b.userData.disp==='Hand.R');
+function mkSw(){const s=new THREE.Bone();s.name='Sword';s.userData.disp='Sword';s.position.set(-.04,-.075,.012);s.userData.p0=s.position.clone();s.userData.q0=s.quaternion.clone();
+ const t=new THREE.Bone();t.name='SwordTip';t.userData.disp='SwordTip';t.position.set(0,0,1.22);s.add(t);return s}
+const swA=mkSw();obones[hIdx].add(swA);
+const swG=new THREE.Group();
+(function(){const L=1.1,w=.024,sh=new THREE.Shape();sh.moveTo(0,-w);sh.lineTo(L-.1,-w);sh.lineTo(L,w*.2);sh.lineTo(L-.1,w);sh.lineTo(0,w);sh.closePath();
+ const mk=(sc,col,em,op,add)=>{const gm=new THREE.ExtrudeGeometry(sh,{depth:.008*sc,bevelEnabled:false});gm.rotateY(-Math.PI/2);gm.translate(.004*sc,0,.12);gm.scale(1,sc,1);
+  return new THREE.Mesh(gm,new THREE.MeshStandardMaterial({color:col,emissive:em,emissiveIntensity:1.2,roughness:.25,metalness:.3,transparent:op<1,opacity:op,depthWrite:op>=1,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}))};
+ swG.add(mk(1,0xcfeaff,0x3aa8ff,1,false));swG.add(mk(2.6,0x66ccff,0x66ccff,.28,true));
+ const dk=new THREE.MeshStandardMaterial({color:0x1b1b3a,roughness:.5,metalness:.4});
+ const gr=new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,.24,10),dk);gr.rotation.x=Math.PI/2;gr.position.z=-.02;swG.add(gr);
+ const gd=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.014,14),new THREE.MeshStandardMaterial({color:0xffd24a,emissive:0x664400,metalness:.7,roughness:.3}));gd.rotation.x=Math.PI/2;gd.position.z=.11;swG.add(gd);
+ const pm=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),gd.material);pm.position.z=-.15;swG.add(pm)})();
+// sword on the v8 hand: world orientation matches the old-rig sword (old rest frame = world axes), so un-rotate by the new hand's rest orientation
+const qH=new THREE.Quaternion();nb.hand_r.getWorldQuaternion(qH);const qHi=qH.clone().invert();
+function mkSwN(hand){const s=new THREE.Group();s.position.set(-.04,-.075,.012).applyQuaternion(qHi);s.quaternion.copy(qHi);const t=new THREE.Group();t.position.set(0,0,1.22);s.add(t);hand.add(s);return[s,t]}
+const[swN,tipN]=mkSwN(nb.hand_r);
+// retarget table: new local rotation = inv(parentRest) * oldLocal * parentRest * newRestLocal ; pelvis also gets the hip translation delta
+const MAP=[['Hips','pelvis'],['Spine','spine_01'],['Chest','spine_02'],['UpperChest','spine_03'],['Neck','neck_01'],['Head','head']];
+for(const[S,s]of[['L','l'],['R','r']]){
+ [['Clavicle','clavicle'],['UpperArm','upperarm'],['LowerArm','lowerarm'],['Hand','hand'],['UpperLeg','thigh'],['LowerLeg','calf'],['Foot','foot'],['Toes','ball']].forEach(([a,b])=>MAP.push([a+'.'+S,b+'_'+s]));
+ ['Thumb','Index','Middle','Ring','Pinky'].forEach(f=>[1,2,3].forEach(i=>MAP.push([f+i+'.'+S,f+i+S])));
+ ['Inner','Outer'].forEach(k=>[1,2,3].forEach(i=>MAP.push(['CoatTail'+k+'.'+S+'.'+i,'CoatTail'+k+S+i])))}
+const RT=[];MAP.forEach(([o,nn])=>{const ob=byName[o],nw=nb[nn];if(!ob||!nw){console.warn('retarget miss',o,nn);return}
+ const wp=new THREE.Quaternion();nw.parent.getWorldQuaternion(wp);RT.push({o:ob,n:nw,k1:wp.clone().invert(),k2:wp.clone().multiply(nw.userData.q0),pel:o==='Hips'})});
+bones.forEach(b=>{b.userData.W0=b.getWorldQuaternion(new THREE.Quaternion())});
+// legs: the v8 rig has a lower knee / different hip than the old one, so after the rotation copy a 2-bone IK puts each v8 foot where the old foot is (knee side taken from the old knee)
+const LEG=['L','R'].map(S=>{const s=S.toLowerCase(),ua=nb['thigh_'+s],la=nb['calf_'+s],ft=nb['foot_'+s],P=b=>b.getWorldPosition(new THREE.Vector3());
+ const L={ua,la,ft,old:byName['Foot.'+S],oK:byName['LowerLeg.'+S],oH:byName['UpperLeg.'+S]};L.dA=P(ft).sub(P(L.old));
+ ua.userData.rd=P(la).sub(P(ua)).normalize();la.userData.rd=P(ft).sub(P(la)).normalize();return L});
+function legIK(L){const V=THREE.Vector3,S=L.ua.getWorldPosition(new V()),E0=L.la.getWorldPosition(new V()),F0=L.ft.getWorldPosition(new V()),l1=S.distanceTo(E0),l2=E0.distanceTo(F0);
+ const Tw=L.old.getWorldPosition(new V()).add(L.dA),v=Tw.clone().sub(S),dd=Math.min(Math.max(v.length(),.1),(l1+l2)*.995);v.normalize();
+ const ca=Math.min(1,Math.max(-1,(l1*l1+dd*dd-l2*l2)/(2*l1*dd))),sa=Math.sqrt(1-ca*ca);
+ // knee direction = how far the OLD knee sits off the old hip-foot line (not the raw hip->knee vector, which flips around when the leg is nearly straight = the walk wobble), plus a tiny body-forward bias so it can never flip
+ const oHp=L.oH.getWorldPosition(new V()),oFp=L.old.getWorldPosition(new V()),hk=L.oK.getWorldPosition(new V()).sub(oHp),ax=oFp.sub(oHp).normalize(),fwd=new V(0,0,1).applyQuaternion(byName.Hips.getWorldQuaternion(new THREE.Quaternion())),
+  pole=hk.clone().sub(ax.clone().multiplyScalar(hk.dot(ax))).addScaledVector(fwd,.05*hk.length()),pp=pole.sub(v.clone().multiplyScalar(pole.dot(v)));if(pp.lengthSq()<1e-6)pp.crossVectors(v,ZZ);pp.normalize();
+ const El=S.clone().addScaledVector(v,l1*ca).addScaledVector(pp,l1*sa),Tg=S.clone().addScaledVector(v,dd),dO=L.old.getWorldQuaternion(new THREE.Quaternion());
+ segQ(L.ua.userData.rd,El.clone().sub(S),pp,q1);L.ua.quaternion.copy(L.ua.parent.getWorldQuaternion(q2).invert().multiply(q1).multiply(L.ua.userData.W0));L.ua.updateMatrixWorld(true);
+ segQ(L.la.userData.rd,Tg.clone().sub(El),pp,q1);L.la.quaternion.copy(L.ua.getWorldQuaternion(q2).invert().multiply(q1).multiply(L.la.userData.W0));L.la.updateMatrixWorld(true);
+ L.ft.quaternion.copy(L.la.getWorldQuaternion(q2).invert().multiply(dO).multiply(L.ft.userData.W0))}
+// arms: the legs get an IK pass after the rotation copy, the arms did not. The v8 forearm is shorter and its rest bend differs from the old rig, so the copied
+// rotations left the hand ~3 cm short and the elbow 6-11 deg too bent, and the sword hand drifted off the pose the old IK solved. Fix: solve the same 2-bone IK on the v8 arm
+// (hand = same offset from the shoulder as on the old rig, scaled by the arm-length ratio, elbow plane taken from the old elbow), then SWING each segment onto that line
+// by the shortest arc, so the roll/twist and timing of the copied animation stay exactly as they were. The hand keeps the world orientation the old rig gave it.
+// armPlant[L,R] = 0..1: blend toward the old hand's WORLD position (used when the dive roll plants a hand on the floor).
+const armPlant=[0,0],aQ=new THREE.Quaternion(),aW=new THREE.Quaternion(),aI=new THREE.Quaternion();
+const ARM=['L','R'].map(S=>{const s=S.toLowerCase(),P=b=>b.getWorldPosition(new THREE.Vector3()),ua=nb['upperarm_'+s],la=nb['lowerarm_'+s],hd=nb['hand_'+s],oU=byName['UpperArm.'+S],oL=byName['LowerArm.'+S],oH=byName['Hand.'+S];
+ const l1=P(ua).distanceTo(P(la)),l2=P(la).distanceTo(P(hd));
+ return{s:S==='L'?0:1,ua,la,hd,oU,oL,oH,l1,l2,k:(l1+l2)/(P(oU).distanceTo(P(oL))+P(oL).distanceTo(P(oH))),dH:P(hd).sub(P(oH))}});
+function armFix(A){const V=THREE.Vector3,S=A.ua.getWorldPosition(new V()),oS=A.oU.getWorldPosition(new V()),oE=A.oL.getWorldPosition(new V()),oH=A.oH.getWorldPosition(new V()),pl=armPlant[A.s];
+ const T=S.clone().addScaledVector(oH.clone().sub(oS),A.k);if(pl>0)T.lerp(oH.clone().add(A.dH).add(rootA.position),pl);
+ const v=T.sub(S),dd=Math.min(Math.max(v.length(),.1),(A.l1+A.l2)*.995);v.normalize();
+ const ca=Math.min(1,Math.max(-1,(A.l1*A.l1+dd*dd-A.l2*A.l2)/(2*A.l1*dd))),sa=Math.sqrt(1-ca*ca),pole=oE.sub(oS),pp=pole.sub(v.clone().multiplyScalar(pole.dot(v)));
+ if(pp.lengthSq()<1e-6)pp.crossVectors(v,ZZ);pp.normalize();
+ const El=S.clone().addScaledVector(v,A.l1*ca).addScaledVector(pp,A.l1*sa),Tg=S.clone().addScaledVector(v,dd);
+ const aim=(b,tail,want)=>{const h=b.getWorldPosition(new V()),cur=tail.getWorldPosition(new V()).sub(h).normalize();aQ.setFromUnitVectors(cur,want.clone().sub(h).normalize());
+  b.parent.getWorldQuaternion(aW);aI.copy(aW).invert();b.quaternion.premultiply(aW).premultiply(aQ).premultiply(aI);b.updateMatrixWorld(true)};
+ aim(A.ua,A.la,El);aim(A.la,A.hd,Tg);
+ A.oH.getWorldQuaternion(aQ).multiply(A.hd.userData.W0);A.la.getWorldQuaternion(aW).invert();A.hd.quaternion.copy(aW).multiply(aQ);A.hd.updateMatrixWorld(true)}
+function retarget(){const d=new THREE.Vector3();for(const r of RT){r.n.quaternion.copy(r.k1).multiply(r.o.quaternion).multiply(r.k2);
+ if(r.pel){d.copy(r.o.position).sub(r.o.userData.p0).applyQuaternion(r.k1);r.n.position.copy(r.n.userData.p0).add(d)}}
+ rootA.updateMatrixWorld(true);LEG.forEach(legIK);ARM.forEach(armFix)}
+const ANS=GO.J.animations,EXS=ANS.map(a=>a.extras||{});
+function mkClipO(AN){const tr=AN.channels.map(c=>{const s=AN.samplers[c.sampler],nm=ON[c.target.node].name.replace(/\./g,'_'),t=accO(s.input),v=accO(s.output);
+ return c.target.path=='rotation'?new THREE.QuaternionKeyframeTrack(nm+'.quaternion',t,v):new THREE.VectorKeyframeTrack(nm+'.position',t,v)});return new THREE.AnimationClip(AN.name,-1,tr)}
+const omixer=new THREE.AnimationMixer(arm),oacts=ANS.map(a=>omixer.clipAction(mkClipO(a)));oacts.forEach(a=>a.play());
+const V3=THREE.Vector3,DEG=Math.PI/180,eu=new THREE.Euler(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),q3=new THREE.Quaternion();
+let animT=0,ct=0,KS=KSC,N=KS.length,TOT=2.9,FL=H_FLC,jmp=false,rol=false,loopN=0,comboLabel='';const TRAVEL=.85,armed=true,swordOn=true,hv=new V3();
+function poseAt(t,lab){t=((t%TOT)+TOT)%TOT;let i=N-1;for(let k=0;k<N;k++)if(t>=KS[k].t)i=k;
+ const g=j=>{const w=Math.floor(j/N),k=((j%N)+N)%N;return[KS[k],KS[k].t+w*TOT,w*TRAVEL]};
+ const[a,ta,oa]=g(i),[b,tb,ob]=g(i+1),[p,tp,op]=g(i-1),[n,tn,on]=g(i+2),h=tb-ta,u=(t-ta)/h,u2=u*u,u3=u2*u,h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
+ if(lab)comboLabel=a.n;const P={};
+ for(const f of FL){const zi=f==='h'?2:(f==='LF'||f==='RF')?1:-1;
+  P[f]=a[f].map((v,j)=>{const z=j===zi,va=v+(z?oa:0),vb=b[f][j]+(z?ob:0),vp=p[f][j]+(z?op:0),vn=n[f][j]+(z?on:0);
+   const m0=(vb-vp)/(tb-tp)*a.s*h,m1=(vn-va)/(tn-ta)*b.s*h;return h00*va+h10*m0+h01*vb+h11*m1})}return P}
+const E=(n,x,y,z,w=1)=>byName[n].quaternion.setFromEuler(eu.set(x*DEG*w,y*DEG*w,z*DEG*w,'YXZ'));
+const hipsB=byName.Hips,ucB=byName.UpperChest,uaR=byName['UpperArm.R'],laR=byName['LowerArm.R'],hnR=byName['Hand.R'];
+const hp0=hipsB.userData.p0;
+const Mb=new THREE.Matrix4(),QA=new THREE.Quaternion(),QB=new THREE.Quaternion(),ZZ=new V3(0,0,1),YD=new V3(0,-1,0);
+// frame-based aiming (no twist flips): primary axis P, secondary hint Sh -> rotation
+function frameQ(P,Sh,out){P=P.clone().normalize();const S=Sh.clone().addScaledVector(P,-Sh.dot(P));if(S.lengthSq()<1e-6){S.crossVectors(P,new V3(1,0,0));if(S.lengthSq()<1e-3)S.crossVectors(P,new V3(0,1,0))}S.normalize();Mb.makeBasis(P,S,new V3().crossVectors(P,S));return out.setFromRotationMatrix(Mb)}
+function segQ(r,dr,hint,out){frameQ(r,ZZ,QA);frameQ(dr,hint,QB);return out.copy(QB).multiply(QA.invert())}
+function ik2(ua,la,hd,Tw,pole,sg){const S=ua.getWorldPosition(new V3()),l1=la.position.length(),l2=hd.position.length(),v=Tw.clone().sub(S),dd=Math.min(Math.max(v.length(),.1),(l1+l2)*.995);v.normalize();
+ const ca=Math.min(1,Math.max(-1,(l1*l1+dd*dd-l2*l2)/(2*l1*dd))),sa=Math.sqrt(1-ca*ca),pp=pole.clone().sub(v.clone().multiplyScalar(pole.dot(v)));if(pp.lengthSq()<1e-6)pp.crossVectors(v,ZZ);pp.normalize();
+ const El=S.clone().addScaledVector(v,l1*ca).addScaledVector(pp,l1*sa),Tg=S.clone().addScaledVector(v,dd),hint=pp.clone().multiplyScalar(sg);
+ segQ(la.userData.p0,El.clone().sub(S),hint,q1);ua.quaternion.copy(ua.parent.getWorldQuaternion(q2).invert().multiply(q1));ua.updateMatrixWorld(true);
+ segQ(hd.userData.p0,Tg.clone().sub(El),hint,q1);la.quaternion.copy(ua.getWorldQuaternion(q2).invert().multiply(q1));la.updateMatrixWorld(true);return[El,Tg]}
+const uaL=byName['UpperArm.L'],laL=byName['LowerArm.L'],hnL=byName['Hand.L'];
+function ikR(T,Dv){const[El,Tg]=ik2(uaR,laR,hnR,ucB.localToWorld(new V3(...T)),new V3(-.79,.61,-.08).applyQuaternion(ucB.getWorldQuaternion(q3)),-1);
+ const d=Dv.clone().normalize(),dn=new V3(0,-1,0),Yr=Tg.clone().sub(El).normalize();Yr.addScaledVector(d,-Yr.dot(d)).addScaledVector(dn.clone().addScaledVector(d,-dn.dot(d)),.35);
+ frameQ(ZZ,YD,QA);frameQ(d,Yr,QB);q1.copy(QB).multiply(QA.invert());hnR.quaternion.copy(laR.getWorldQuaternion(q2).invert().multiply(q1));arm.updateMatrixWorld(true)}
+// coat-tail springs: three levels, each lags a bit more
+const CT=[0,1,2].map(()=>({a:0,v:0,b:0,w:0})),hpPrev=new V3();
+function coat(dt,vel,fx=0){const kk=[110,70,45];CT.forEach((s,i)=>{const k=kk[i],c=2*Math.sqrt(k)*.4;const tx=Math.max(-50,Math.min(50,vel.z*18)),tz=Math.max(-40,Math.min(40,-vel.x*18)),fl=Math.max(fx,Math.min(35,Math.max(0,-vel.y*14)));
+  s.v+=(k*(tx-s.a)-c*s.v)*dt;s.a+=s.v*dt;s.w+=(k*(tz-s.b)-c*s.w)*dt;s.b+=s.w*dt;
+  for(const side of['L','R'])for(const kind of['Inner','Outer']){const o=byName['CoatTail'+kind+'.'+side+'.'+(i+1)],sg=side==='L'?1:-1,m=kind==='Outer'?1.25:.8;
+   o.quaternion.setFromEuler(eu.set(s.a*m*DEG*(i?.8:.5),0,(s.b*m+sg*fl*m*(i+1)*.5)*DEG,'YXZ'))}})}
+const cr=(a,b,x)=>a<x&&b>=x,cl=hcl;
+const GUARD=[-78,8,26,-88,0];let guardW=0;const guardLa=La=>guardW<.01?La:La.map((v,i)=>i==4?v:v+(GUARD[i]-v)*guardW);
+function comboStep(dt){
+ const P=poseAt(ct,1),Pl=[.022,.044,.066].map(d=>poseAt(ct-d)),Ph=poseAt(ct-.08),Pa=poseAt(ct-.04),br=Math.sin(animT*2.4)*1.2;
+ obones.forEach(b=>{b.position.copy(b.userData.p0);b.quaternion.copy(b.userData.q0)});
+ const h=P.h;hipsB.position.set(hp0.x+h[0],h[1],hp0.z);E('Hips',h[4],h[3],h[5]);
+ E('Spine',Pl[0].sp[0]+br,Pl[0].sp[1],Pl[0].sp[2],.3);E('Chest',Pl[1].sp[0]+br,Pl[1].sp[1],Pl[1].sp[2],.35);E('UpperChest',Pl[2].sp[0],Pl[2].sp[1],Pl[2].sp[2],.35);
+ E('Neck',Ph.hd[0],Ph.hd[1],Ph.hd[2],.4);E('Head',Ph.hd[0],Ph.hd[1],Ph.hd[2],.6);
+ const La=guardLa(Pa.La);E('UpperArm.L',La[0],La[1],La[2]);E('LowerArm.L',La[3],0,0);
+ for(const s of['R','L']){const sg=s==='R'?1:-1,m=s==='R'?(armed?1:.5):.4+.6*Math.min(1,Math.max(0,Pa.La[4]));for(const f of['Index','Middle','Ring','Pinky'])[75,85,60].forEach((a,i)=>E(f+(i+1)+'.'+s,0,0,a*sg*m));[25,30,20].forEach((a,i)=>E('Thumb'+(i+1)+'.'+s,0,0,a*sg*m))}
+ arm.updateMatrixWorld(true);
+ for(const [s,F,sg] of [['L',P.LF,1],['R',P.RF,-1]]){const ua=byName['UpperLeg.'+s],lo=byName['LowerLeg.'+s],ft=byName['Foot.'+s];
+  const pt=F[4]*DEG,cs=Math.cos(pt),sn=Math.sin(pt);
+  ik2(ua,lo,ft,arm.localToWorld(new V3(F[0],FLOORY+.14*cs+.12*sn+Math.max(0,F[3]),F[1]-h[2]+.12+.14*sn-.12*cs)),new V3(sg*.45,0,1),1);
+  q1.setFromEuler(eu.set(pt,F[2]*DEG,0,'YXZ'));ft.quaternion.copy(lo.getWorldQuaternion(q2).invert().multiply(q1))}
+ arm.updateMatrixWorld(true);
+ ikR(P.T,new V3(...P.D));
+ const gw=Math.min(1,Math.max(0,Pa.La[4]));if(gw>.01){const qa=uaL.quaternion.clone(),qb=laL.quaternion.clone();ik2(uaL,laL,hnL,swA.localToWorld(new V3(0,0,-.12)),new V3(.8,-.5,-.1),-1);const qa2=uaL.quaternion.clone(),qb2=laL.quaternion.clone();uaL.quaternion.copy(qa.slerp(qa2,gw));laL.quaternion.copy(qb.slerp(qb2,gw));arm.updateMatrixWorld(true)}
+ const vel=hv.clone().clampLength(0,6);
+ coat(Math.min(dt||.016,.033),vel);arm.updateMatrixWorld(true);retarget();rootA.updateMatrixWorld(true);return P}
+function rollStep(dt){
+ const P=poseAt(ct,1),Pl=[.022,.044,.066].map(d=>poseAt(ct-d)),Ph=poseAt(ct-.08),br=Math.sin(animT*2.4)*1.2;
+ obones.forEach(b=>{b.position.copy(b.userData.p0);b.quaternion.copy(b.userData.q0)});
+ const h=P.h;hipsB.position.set(hp0.x+h[0],h[1],hp0.z);E('Hips',h[4],h[3],h[5]);
+ E('Spine',Pl[0].sp[0]+br,Pl[0].sp[1],Pl[0].sp[2],.3);E('Chest',Pl[1].sp[0]+br,Pl[1].sp[1],Pl[1].sp[2],.35);E('UpperChest',Pl[2].sp[0],Pl[2].sp[1],Pl[2].sp[2],.35);
+ E('Neck',Ph.hd[0],Ph.hd[1],Ph.hd[2],.4);E('Head',Ph.hd[0],Ph.hd[1],Ph.hd[2],.6);
+ const La=P.La,sw=cl(P.SW[0]);E('UpperArm.L',La[0],La[1],La[2]);E('LowerArm.L',La[3],0,0);
+ for(const s of['R','L']){const sg=s==='R'?1:-1,m=s==='R'?.3+.7*sw*(armed?1:.5):.3;
+  for(const f of['Index','Middle','Ring','Pinky'])[75,85,60].forEach((a,i)=>E(f+(i+1)+'.'+s,0,0,a*sg*m));[25,30,20].forEach((a,i)=>E('Thumb'+(i+1)+'.'+s,0,0,a*sg*m))}
+ arm.updateMatrixWorld(true);
+ const hq=hipsB.getWorldQuaternion(new THREE.Quaternion());
+ // legs: world target (planted) <-> body target (hips space), blended by key weight
+ for(const [s,F,B,sg] of [['L',P.LF,P.BL,1],['R',P.RF,P.BR,-1]]){const ua=byName['UpperLeg.'+s],lo=byName['LowerLeg.'+s],ft=byName['Foot.'+s],kb=cl(B[3]);
+  const wt=arm.localToWorld(new V3(F[0],FLOORY+.14+Math.max(0,F[3]),F[1]-h[2])),bt=hipsB.localToWorld(new V3(B[0],B[1],B[2]));
+  const qk=new THREE.Quaternion().slerp(hq,kb);
+  ik2(ua,lo,ft,wt.lerp(bt,kb),new V3(sg*.45,0,1).applyQuaternion(qk),1);
+  const qw=new THREE.Quaternion().setFromEuler(eu.set((F[4]||0)*DEG,F[2]*DEG,0,'YXZ'));qw.slerp(hq.clone().multiply(qw),kb);
+  ft.quaternion.copy(lo.getWorldQuaternion(q2).invert().multiply(qw))}
+ arm.updateMatrixWorld(true);
+ // arms: chest-space target <-> world target (ground plant)
+ const ucQ=ucB.getWorldQuaternion(new THREE.Quaternion());
+ const hT=H=>ucB.localToWorld(new V3(H[0],H[1],H[2])).lerp(arm.localToWorld(new V3(H[3],FLOORY+H[4],H[5]-h[2])),cl(H[6]));
+ {const[El,Tg]=ik2(uaR,laR,hnR,hT(P.HR),new V3(-.79*sw-.55*(1-sw),.61*sw-.25*(1-sw),-.08*sw-.8*(1-sw)).applyQuaternion(ucQ),-1);
+  if(sw>.02){const d=new V3(...P.D).normalize(),dn=new V3(0,-1,0),Yr=Tg.clone().sub(El).normalize();Yr.addScaledVector(d,-Yr.dot(d)).addScaledVector(dn.clone().addScaledVector(d,-dn.dot(d)),.35);
+   frameQ(ZZ,YD,QA);frameQ(d,Yr,QB);q1.copy(QB).multiply(QA.invert());const qt=laR.getWorldQuaternion(q2).invert().multiply(q1);hnR.quaternion.copy(hnR.userData.q0).slerp(qt,cl(sw*1.5))}
+  arm.updateMatrixWorld(true)}
+ const gw=cl(La[4]);if(gw>.01){const qa=uaL.quaternion.clone(),qb=laL.quaternion.clone();ik2(uaL,laL,hnL,hT(P.HL),new V3(.55,-.25,-.8).applyQuaternion(ucQ),-1);const qa2=uaL.quaternion.clone(),qb2=laL.quaternion.clone();uaL.quaternion.copy(qa.slerp(qa2,gw));laL.quaternion.copy(qb.slerp(qb2,gw));arm.updateMatrixWorld(true)}
+ // coat (velocity taken in hips space so it still trails while the body spins) + flare
+ const hw=hipsB.getWorldPosition(new V3()),vel=hv.clone().clampLength(0,6);hpPrev.copy(hw);
+ coat(Math.min(dt||.016,.033),vel,P.FL[0]);armPlant[0]=cl(P.HL[6]);armPlant[1]=cl(P.HR[6]);arm.updateMatrixWorld(true);retarget();rootA.updateMatrixWorld(true);
+ // sword: auto-stow at take-off, re-equip at the end
+ let swS=1;if(true){const rT=D.roll,e=u=>u*u*(3-2*u);if(ct<rT.stow)swS=1;else if(ct<rT.stow+.1)swS=1-e((ct-rT.stow)/.1);else if(ct<rT.equip)swS=0;else if(ct<rT.equip+.12)swS=e((ct-rT.equip)/.12)}
+ swG.visible=swS>.02;swG.scale.setScalar(Math.max(.02,swS));return P}
+let forceHands=true;const carryQ=new THREE.Quaternion(),XA=new V3(1,0,0),FA=[75,85,60],TA=[25,30,20];
+function curlHand(s,k){const sgz=s==='R'?1:-1;for(const f of['Index','Middle','Ring','Pinky'])FA.forEach((a,i)=>E(f+(i+1)+'.'+s,0,0,a*sgz*k));
+ TA.forEach((a,i)=>E('Thumb'+(i+1)+'.'+s,0,0,a*sgz*k*.8))}
+function gaitHands(){const k=.2+.12*pace;curlHand('L',k);curlHand('R',armed?.85:k)}
+const GN=ANS.map(a=>a.name);let pace=1;
+const lerpA=f=>{const i=Math.min(GN.length-2,Math.max(0,Math.floor(pace))),u=Math.min(1,Math.max(0,pace-i));return EXS[i][f]*(1-u)+EXS[i+1][f]*u};
+function applyPace(){oacts.forEach((a,i)=>a.setEffectiveWeight(Math.max(0,1-Math.abs(pace-i))))}
+function gaitApply(){arm.updateMatrixWorld(true);retarget();rootA.updateMatrixWorld(true)}
+
+ /* ---- scene graph: g0 (arena yaw) > tilt > fit (scale, +90deg so model +Z = arena +X) > inner (feet on the floor) > skinned mesh + sword.
+    The bones live in a detached tree (model space); the mesh is bound detached, so the hero's own IK maths runs untouched. ---- */
+ const bb=D.box,s=H/(bb.max.y-bb.min.y),g0=new T.Group(),tilt=new T.Group(),fit=new T.Group(),inner=new T.Group();
+ const baseY=-bb.min.y;inner.position.y=baseY;inner.add(mesh);
+ const swW=new T.Group();swW.matrixAutoUpdate=false;swW.add(swG);inner.add(swW);
+ swG.traverse(m=>{if(m.isMesh)m.material.userData.em=m.material.emissive?m.material.emissive.getHex():0});
+ fit.add(inner);fit.scale.setScalar(s);fit.rotation.y=Math.PI/2;tilt.add(fit);g0.add(tilt);
+ /* slash arc + guard disc (same look as the built-in knight) */
+ const ag=new T.Group();ag.position.set(.05,1.0,0);g0.add(ag);
+ const arc=new T.Mesh(new T.RingGeometry(.5,1.4,24,1,0,1.2),new T.MeshBasicMaterial({color:0x8fdcff,transparent:true,opacity:0,side:2,fog:false,depthWrite:false}));arc.rotation.x=-Math.PI/2;arc.userData.skip=1;ag.add(arc);
+ const shield=new T.Mesh(new T.CylinderGeometry(.52,.52,.05,20),new T.MeshBasicMaterial({color:0x8fdcff,transparent:true,opacity:.42,depthWrite:false,fog:false}));shield.rotation.z=Math.PI/2;shield.position.set(.6,1.1,.12);shield.visible=false;shield.userData.skip=1;g0.add(shield);
+
+ /* ---- state ---- */
+ const BL=.14,smooth=u=>u*u*(3-2*u),HITW=[[.22,.66],[.74,1.22],[1.62,2.10]],LAND=.26;
+ const snapQ=bones.map(()=>new T.Quaternion()),snapP=bones.map(()=>new T.Vector3());
+ const nat=EXS.map(x=>x.treadmillPerCycle/x.cycleSeconds);
+ let mode='',blendT=0,hitK=0,lastEnd=-9,wasAtk=false,airT=0,launchVy=8,wasAir=false,landT=0,prevVy=0,lx=null,lz=null,vsm=0,yaw=null,lift=0;
+ const r={g:g0,tilt,fit,glb:1,ty:0,hero:1,p:0,yaw:undefined};
+ function setMode(m){if(m===mode)return;mode=m;armPlant[0]=armPlant[1]=0;
+  const set=m==='roll'?D.roll:(m==='jump'||m==='land')?D.jump:H_COMBO;KS=set.KS;N=set.N;TOT=set.TOT;FL=set.FL;
+  obones.forEach(b=>{b.position.copy(b.userData.p0);b.quaternion.copy(b.userData.q0)});arm.updateMatrixWorld(true);
+  if(m==='gait'){forceHands=true;applyPace()}blendT=BL}
+ const armBlend=(n,x,y,z)=>{const b=byName[n],q=b.quaternion.clone();E(n,x,y,z);b.quaternion.copy(q.slerp(b.quaternion,guardW))};
+ const angTo=(a,b,k)=>{let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));return a+d*k};
+ const upd0=(e,dt,_s,mv,ap)=>{
+  dt=Math.min(dt||.016,.05);animT+=dt;
+  const wx=e.x,wz=e.z||0;let wvx=0,wvz=0;if(lx!==null){wvx=(wx-lx)/dt;wvz=(wz-lz)/dt}lx=wx;lz=wz;
+  const ty=e.dash>0&&e.dashD>.35&&e.rd?-Math.atan2(e.rd[1],e.rd[0]):(W3?-e.ang:(e.face>0?0:Math.PI));
+  if(yaw===null)yaw=ty;yaw=angTo(yaw,ty,Math.min(1,dt*(e.dash>0?40:16)));r.yaw=yaw;
+  /* velocity in model space (z = forward) drives the coat */
+  const Y=Math.PI/2+yaw,cy=Math.cos(Y),sy=Math.sin(Y);hv.set((wvx*cy-wvz*sy)/s,(e.vy||0)/s,(wvx*sy+wvz*cy)/s);
+  const spd=Math.hypot(wvx,wvz)/s;vsm+=(spd-vsm)*Math.min(1,dt*14);
+  const dead=e.dead,rolling=!dead&&e.dash>0&&e.dashD>.35,atk=!dead&&ap>=0,air=e.y>.03;
+  if(air){if(!wasAir||e.vy>prevVy+3){airT=0;launchVy=Math.max(5,e.vy)}airT+=dt}else if(wasAir)landT=LAND;
+  wasAir=air;prevVy=e.vy||0;if(landT>0)landT-=dt;
+  if(atk&&!wasAtk)hitK=(animT-lastEnd<.95&&hitK>0)?hitK%3+1:1;
+  if(!atk&&wasAtk)lastEnd=animT;wasAtk=atk;
+  const moving=vsm>.45&&!dead;
+  const m=rolling?'roll':atk?'combo':air?'jump':landT>0?'land':moving?'gait':'combo';
+  setMode(m);
+  guardW+=(((e.blk&&!atk&&!rolling)?1:0)-guardW)*Math.min(1,dt*14);
+  swG.visible=true;swG.scale.setScalar(1);
+  let liftT=0;
+  if(m==='roll'){const R=D.roll,t0=R.t1+.04,t1=R.t9+.15,rr=1-Math.max(0,e.dash)/e.dashD;ct=t0+(t1-t0)*rr;
+   rollStep(dt);
+   /* the arena moves the body at exactly the pace the hero's hips travel, so planted hands and feet stay planted */
+   const zf=c=>poseAt(c).h[2],dz=(zf(ct+.015)-zf(ct-.015))/.03*(t1-t0)/e.dashD,v=Math.max(0,dz)*s*(e.rfar||1),rd=e.rd||[Math.cos(e.ang||0),Math.sin(e.ang||0)];
+   e.vx=rd[0]*v;e.vz=(rd[1]||0)*v}
+  else if(m==='jump'){const J=D.jump,Ta=2*launchVy/26,u=Math.min(1,airT/Ta);ct=J.to+u*(J.land-J.to);const P=comboStep(dt);liftT=Math.max(0,P.h[1]-J.yT)}
+  else if(m==='land'){const J=D.jump;ct=J.land+(1-Math.max(0,landT)/LAND)*(J.t8-J.land);comboStep(dt)}
+  else if(m==='combo'){if(atk){const w=HITW[Math.max(0,hitK-1)];ct=w[0]+(w[1]-w[0])*ap}else ct=0;comboStep(dt)}
+  else{ /* gait: pick the Walk/Jog/Run/Sprint blend whose natural speed matches the real ground speed, then run the cycle at exactly that speed (no skating) */
+   let p=0;if(vsm>nat[0]){p=nat.length-1;for(let i=0;i<nat.length-1;i++)if(vsm<nat[i+1]){p=i+(vsm-nat[i])/(nat[i+1]-nat[i]);break}}
+   pace=Math.min(nat.length-1,Math.max(0,p));applyPace();omixer.timeScale=vsm/lerpA('treadmillPerCycle');omixer.update(dt);gaitHands();
+   if(guardW>.01){armBlend('UpperArm.L',GUARD[0],GUARD[1],GUARD[2]);armBlend('LowerArm.L',GUARD[3],0,0)}
+   gaitApply()}
+  if(m==='gait')carryQ.setFromAxisAngle(XA,-50*DEG);else carryQ.identity();swN.quaternion.copy(qHi).multiply(carryQ);
+  rootA.updateMatrixWorld(true);
+  if(blendT>0){const w=smooth(Math.min(1,blendT/BL));bones.forEach((b,i)=>{b.quaternion.slerp(snapQ[i],w);b.position.lerp(snapP[i],w)});blendT-=dt;rootA.updateMatrixWorld(true)}
+  bones.forEach((b,i)=>{snapQ[i].copy(b.quaternion);snapP[i].copy(b.position)});
+  lift+=(liftT-lift)*Math.min(1,dt*30);inner.position.y=baseY-lift;
+  swW.matrix.copy(swN.matrixWorld);swW.matrixWorldNeedsUpdate=true;
+  /* stun recoil, slash arc, guard disc */
+  tilt.rotation.z+=((e.stun>0&&!dead?.22:0)-tilt.rotation.z)*Math.min(1,dt*14);
+  let ry=.3;if(atk)ry=ap<.3?.3+2.1*(ap/.3):ap<.58?2.4-3.6*((ap-.3)/.28):-1.2+(ap-.58)/.42*1.1;
+  ag.rotation.y=ry;arc.material.opacity=atk&&ap>.3&&ap<.64?.75*(1-(ap-.3)/.34):0;
+  shield.visible=!!e.blk;shield.scale.setScalar(1+(e.pulse||0)*2)};
+ r.upd=(e,dt,_s,mv,ap)=>{try{upd0(e,dt,_s,mv,ap)}catch(x){console.error('hero rig failed, falling back to the built-in knight',x);HERO.ok=0;r.upd=()=>{};setTimeout(()=>reskin(e),0)}};
+ r.upd(Object.assign({x:0,z:0,y:0,vy:0,dash:0,dead:false,ang:0,face:1,stun:0,blk:false,pulse:0},{}),.016,0,0,-1);lx=null;
+ return r}
+
+const makeRig=k=>MODEL_OF[k]?modelRig(k):(k==='p'&&HERO.ok?(heroSafe()||makeRig1(k)):makeRig1(k));
+function heroSafe(){try{return heroRig(1.8)}catch(x){console.error('hero rig failed, using the built-in knight',x);HERO.ok=0;return null}}
+loadHero();
 function animGlb(e,dt){
  const r=e.rig;
  const mv=(Math.abs(e.mx)+Math.abs(e.mz||0))>.1&&e.y<=0&&e.stun<=0&&!e.dead?1:0,ap=e.atk>0?1-e.atk/e.atkDur:-1;
  if(r.glb&&r.upd){e.walk+=dt*(5+Math.abs(e.mx)*e.spd*1.3);r.upd(e,dt,0,mv,ap)}
  const on=e.flash>0;if(on!==e.fl){e.fl=on;e.mats.forEach(m=>m.emissive?m.emissive.setHex(on?0x777777:(m.userData.em||0)):m.color.setHex(on?0xffffff:m.userData.c0))}
- e.w.position.set(e.x,e.y,e.z||0);e.w.rotation.z=e.dead&&!r.nofall?e.face*e.dy*1.5:0;r.g.rotation.y=W3?-e.ang:(e.face>0?0:Math.PI);
+ e.w.position.set(e.x,e.y,e.z||0);e.w.rotation.z=e.dead&&!r.nofall?e.face*e.dy*1.5:0;r.g.rotation.y=r.yaw!==undefined?r.yaw:(W3?-e.ang:(e.face>0?0:Math.PI));
  e.blob.position.x=e.x;e.blob.position.z=e.z||0;e.blob.scale.setScalar(Math.max(.3,1-e.y/4));e.ringM.position.x=e.x;e.ringM.position.z=e.z||0;e.ringM.material.opacity=.6+.35*Math.sin(time*4)}
 const collect=g=>{const a=[];g.traverse(m=>m.isMesh&&!m.userData.skip&&a.push(m.material));return a};
 const rcol=e=>(e.rk||e.kind)==='p'?ST.P.rc:ST.R.rc;
@@ -848,7 +1189,7 @@ function startAtk(e){if(e.atk>0||e.stun>0||e.dash>0||e.tele>0||e.dead)return fal
 function strike(e){if(PVP){if(e!==P||PVP.phase!=='fight'||E.dead)return;const dx=E.x-e.x;if(dx*e.face>-.3&&Math.abs(dx)<e.reach+.5&&Math.abs(E.y-e.y)<1.2)pvpSend({t:'hit',a:PVP.a});return}
  fxSlash(e);foesOf(e).forEach(t=>{const q=R3(e,t);if(q.f>-.3&&q.d<e.reach+(t.arm?.7:0)&&Math.abs(t.y-e.y)<1.1)hurt(t,e,qsDmg(e)*(e.boss&&e!==P?(e.jabMul||.65):1),e===P?5:4)})}
 function jump(e){if(e.dead||e.stun>0||e.jumps>=2)return;e.vy=e.jumps?7.4:8.2;e.jumps++;if(e.jumps===2)pop(e,'✦','#8fdcff')}
-function dash(e,dir){if(e.dead||e.dashCd>0||e.stun>0||e.st<14||e.tele>0)return;{const m=dv(e,dir);e.vx=m[0]*15;e.vz=m[1]*15}e.inv=.3;e.dash=.3;e.dashD=.3;e.dashCd=.75;e.st-=14;e.atk=0}
+function dash(e,dir){if(e.dead||e.dashCd>0||e.stun>0||e.st<14||e.tele>0)return;const hr=e.rig&&e.rig.hero;{const m=dv(e,dir);e.rd=m;e.rfar=1;e.vx=m[0]*(hr?.1:15);e.vz=m[1]*(hr?.1:15)}e.inv=hr?.46:.3;e.dash=e.dashD=hr?.62:.3;e.dashCd=.75;e.st-=14;e.atk=0}
 function aoe(e){const ao=e.aoeX||1.4,cx=e.x+ux(e)*ao,cz=(e.z||0)+uz(e)*ao;FZ=cz;fxShock(cx,e.aoeR||2.2);foesOf(e).forEach(t=>{if(Math.hypot(t.x-cx,W3?t.z-cz:0)<(e.aoeR||2.2)&&t.y<.8)hurt(t,e,e.dmg*1.4*(e.hitMul||1),5)})}
 function spawnWave(e,i){i=i||0;const gl=e.kind==='giant_slime',a=(gl?2.6:1.5)+i*2.1,x=e.x+ux(e)*a,z=(e.z||0)+uz(e)*a,m=new T.Mesh(gl?new T.SphereGeometry(.4,10,8):new T.ConeGeometry(.3,.9,4),mat(gl?0x7dff5a:(e.wcol||0x9be4ff)));m.position.set(x,gl?.4:.35,z);m.rotation.set(0,W3?-e.ang:0,gl?0:(W3?-Math.PI/2:-e.face*Math.PI/2));scene.add(m);
  waves.push({d:Math.max(1,Math.round(e.dmg*(e.wd||.7))),m,x,z,team:e.team,dx:ux(e),dz:uz(e),v:(gl?(e.enr?7.6:6.2):(e.enr?9.5:7.5))})}
@@ -913,7 +1254,7 @@ function phys(e,dt){
  if(e.tele>0){e.tele-=dt;if(e.tele<=0)telEnd(e)}
  if(e.blk){e.st=Math.max(0,e.st-8*dt);if(e.st<=0){e.blk=false;e.stun=.9;pop(e,'GUARD BROKEN','#ffd166')}}
  else if(e.dash<=0)e.st=Math.min(100,e.st+20*dt);
- const s=e.spd*(e.blk?.4:1)*(e.atk>0?.3:1)*(e.stun>0||e.tele>0?0:1);
+ const s=e.spd*(e.blk?.4:1)*(e.atk>0?.3:1)*(e.stun>0||e.tele>0?0:1)*(e.dash>0&&e.dashD>.35?0:1);
  if(W3){e.x+=(e.mx*s+e.vx)*dt;e.z+=(e.mz*s+e.vz)*dt;const rr=Math.hypot(e.x,e.z);if(rr>AR3){e.x*=AR3/rr;e.z*=AR3/rr}}else e.x=clamp(e.x+(e.mx*s+e.vx)*dt,-ARENA,ARENA);e.vx*=Math.exp(-6*dt);e.vz*=Math.exp(-6*dt);
  e.vy-=26*dt;e.y+=e.vy*dt;if(e.y<=0){e.y=0;e.vy=0;e.jumps=0}}
 function animate(e,dt){
@@ -1029,7 +1370,7 @@ function qsStrike(d){const f=d.fx,dir=E.x>=P.x?1:-1;P.face=dir;
  if(f.delay){const x=E.x,zz=E.z||0,r=new T.Mesh(new T.RingGeometry(.9,1.1,28),new T.MeshBasicMaterial({color:0xffb04d,transparent:true,opacity:.6,side:2}));r.rotation.x=-Math.PI/2;r.position.set(x,.06,zz);scene.add(r);
   QS.fx.push({t:f.delay,fn:()=>scene.remove(r)});QS.fx.push({t:f.delay,fn:()=>{if(!E.dead&&Math.hypot(E.x-x,(E.z||0)-zz)<2.4)qsHit(f);else pop(E,'DODGED','#aab')}});pop(P,'CHARGING','#ffb04d');return}
  if(f.stat==='matk'){P.atk=0;qsBolt(0xb48cff,()=>{});go(Math.max(.12,D1(E,P)/22));return}
- const dist=D1(E,P);if(dist>P.reach+.5){{const u=W3?[(E.x-P.x)/(dist||1),(E.z-P.z)/(dist||1)]:[dir,0],m=Math.min(18,(dist-P.reach)*7);P.vx+=u[0]*m;P.vz+=u[1]*m}P.dash=.16;P.inv=.16}
+ const dist=D1(E,P);if(dist>P.reach+.5){{const u=W3?[(E.x-P.x)/(dist||1),(E.z-P.z)/(dist||1)]:[dir,0],m=Math.min(18,(dist-P.reach)*7);P.vx+=u[0]*m;P.vz+=u[1]*m}P.dash=.16;P.dashD=0;P.inv=.16}
  go(.16)}
 function nope(el){if(el){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope')}try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}
 function cast(i){const d=QS.slots[i];if(!d&&S==='fight'&&!PVP&&!DUELTOK){toast('Empty slot. Set it up before the fight.');return}
@@ -1063,7 +1404,7 @@ function castD(d,el){
   case'swift':P.swT=f.dur;P.swP=f.pct/100;pop(P,'SWIFT','#c9b6ff');break;
   default:return}
  QS.cd[d.id]=d.cd;fxCast(f,x0);QS.uses[d.id]=(QS.uses[d.id]||0)+1}
-function qsDash(far){const dir=inp.mx?Math.sign(inp.mx):P.face;{const m=dv(P,dir);P.vx=m[0]*15*far;P.vz=m[1]*15*far}P.inv=.3;P.dash=.3;P.dashD=.3;P.atk=0}
+function qsDash(far){const dir=inp.mx?Math.sign(inp.mx):P.face,hr=P.rig&&P.rig.hero;{const m=dv(P,dir);P.rd=m;P.rfar=far;P.vx=m[0]*(hr?.1:15*far);P.vz=m[1]*(hr?.1:15*far)}P.inv=hr?.46:.3;P.dash=P.dashD=hr?.62:.3;P.atk=0}
 /* ready screen + slot picker */
 function readyFor(j){kind=j.foe.rig;const mn=MODEL_OF[kind];if(mn&&!MODELS.t[mn])loadModel(mn);spawn(kind);S='menu';show('menu',0);show('res',0);show('pad',0);show('hud',0);
  $('rd1').textContent=(j.boss?'Boss · ':'')+j.foe.name;$('rd2').textContent='Lv '+(j.player?j.player.level:'?')+' hero · foe HP '+j.foe.hp+' · '+(FOES[kind]?FOES[kind].tl:99)+'s time limit';readyDraw();show('ready',1)}
@@ -1078,7 +1419,7 @@ async function qsSave(i,id){try{const r=await fetch(API_BASE+'/api/niflheim/aren
   if(!r.ok||j.error){toast(j.error||'Could not save');return}DATA.quick=j;QS.slots=j.slots.slice();qsBuild();readyDraw();show('pick',0);toast(j.message||'Saved')}catch(e){toast('Server unreachable')}}
 $('pkclear').onclick=()=>qsSave(pickI,null);$('pkx').onclick=()=>show('pick',0);
 $('go').onclick=()=>{show('ready',0);start(kind)};
-function start(k){const mn=MODEL_OF[k];if(mn&&!MODELS.t[mn]){toast('Loading model…');loadModel(mn).then(()=>start(k));return}spawn(k);CS.on=0;tl=(W3&&WV)?420:FOES[k].tl;S='fight';show('menu',0);show('res',0);show('styles',0);show('sdesc',0);show('hud',1);show('pad',1);$('mode').textContent='Vs '+E.n+(W3&&MODE!=='solo'&&MODE!=='wave'&&!TICKET?' · '+MODE+'v'+MODE:'');pop({x:0,y:1.2,h:1},'FIGHT!','#ffd166');if(E.boss){shake=.5;E.mt=1.1;pop({x:0,y:2.6,h:1},'⚠ BOSS · '+E.n,'#ff9a5a')}}
+function start(k){if(!HERO.done){toast('Loading hero…');loadHero().then(()=>start(k));return}const mn=MODEL_OF[k];if(mn&&!MODELS.t[mn]){toast('Loading model…');loadModel(mn).then(()=>start(k));return}spawn(k);CS.on=0;tl=(W3&&WV)?420:FOES[k].tl;S='fight';show('menu',0);show('res',0);show('styles',0);show('sdesc',0);show('hud',1);show('pad',1);$('mode').textContent='Vs '+E.n+(W3&&MODE!=='solo'&&MODE!=='wave'&&!TICKET?' · '+MODE+'v'+MODE:'');pop({x:0,y:1.2,h:1},'FIGHT!','#ffd166');if(E.boss){shake=.5;E.mt=1.1;pop({x:0,y:2.6,h:1},'⚠ BOSS · '+E.n,'#ff9a5a')}}
 function toMenu(){PVP=null;$('again').style.display='';$('back').style.display='';S='menu';show('hud',0);show('pad',0);show('res',0);show('menu',1);show('styles',1);show('sdesc',1);spawn(kind);inp.mx=0;inp.my=0;inp.blk=false}
 const API_BASE='https://ariel-bot-38kh.onrender.com';
 let DATA=null,TICKET=new URLSearchParams(location.search).get('t');
