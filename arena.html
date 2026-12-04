@@ -1650,7 +1650,7 @@ async function pvpBoot(){document.body.classList.add('srv');show('menu',0);
 function pvpStart(j){
  kill(P);AIS().forEach(x=>{kill(x);x.tg&&x.tg.remove()});kill(E);WV&&WV.boss&&kill(WV.boss);waves.forEach(w=>scene.remove(w.m));waves=[];kind='pvp';
  P=ent('p',{hp:j.you.max_hp,dmg:j.you.damage,spd:5.5,reach:2.2,h:1.45,bw:.4});
- E=ent('ai',{hp:j.foe.max_hp,dmg:j.foe.damage,spd:3.7,reach:1.5,h:1.45,bw:.4,n:j.foe.name,face:-1});E.rk='p';if(HERO.ok)reskin(E);ENS=[E];AL=[];
+ E=ent('ai',{hp:j.foe.max_hp,dmg:j.foe.damage,spd:3.7,reach:1.5,h:1.45,bw:.4,n:j.foe.name,face:-1});E.rk='p';if(HERO.ok)reskin(E);ENS=[E];AL=[];if(W3){mkTag(E);$('tE').style.display='none'}   /* 3D loop reads e.tg every frame: the foe needs a name tag */
  const sx=Math.min(3.2,ARENA*.4),me=j.side==='a'?-1:1;P.x=me*sx;E.x=-me*sx;P.face=-me;E.face=me;
  P.z=E.z=0;P.ang=me<0?0:Math.PI;E.ang=me<0?Math.PI:0;camA=P.ang;LOCK=false;camP=.42;   /* 3D: each player starts behind their hero, facing the other */
  window.HERO_WEAPON=j.you.weapon_base||'sword';E.wb=j.foe.weapon_base||'sword';if(window.HERO_WEAPON==='dagger'){P.atkDur=.34;P.hitAt=.15}
