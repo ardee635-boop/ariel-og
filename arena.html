@@ -729,9 +729,36 @@ function heroGLB(bin){const dv=new DataView(bin),jl=dv.getUint32(12,true),J=JSON
  const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],o=bo+(v.byteOffset||0)+(a.byteOffset||0),Ty=H_TY[a.componentType];return new Ty(bin.slice(o,o+a.count*H_NC[a.type]*Ty.BYTES_PER_ELEMENT))};
  return{J,acc}}
 /* sword light: a soft white crescent with a cyan glow, billboarded and aimed along the on-screen heading of the swing, sweeping across the hit */
+/* ===== weapon attack effects (same look as the sword's cyan-white crescent): dagger = quick crossing slashes, bow = a glowing arrow, staff = a charged bolt + blast ===== */
+function fxBolt(sx,y,sz,tx,tz,o){ /* a comet of glow sprites flying from (sx,sz) to (tx,tz); o.hit() runs when it lands */
+ const dx=tx-sx,dz=tz-sz,dist=Math.max(.6,Math.hypot(dx,dz)),T0=Math.min(.34,Math.max(.1,dist/o.speed)),vx=dx/T0,vz=dz/T0,nx=dx/dist,nz=dz/dist;
+ for(let i=0;i<o.n;i++){const k=i/o.n,back=i*o.gap;
+  fxSpawn({tex:'soft',col:i?o.col:o.core,x:sx-nx*back,y,z:sz-nz*back,vx,vz,life:T0,s0:o.size*(1-k*.6),s1:o.size*(1-k*.6)*.7,a:i?(1-k)*.9:1,fade:.5})}
+ fxSpawn({tex:'spark',col:o.core,x:sx,y,z:sz,vx,vz,life:T0,s0:o.size*2.2,s1:o.size*1.6,a:.9,fade:.6});
+ if(o.hit)setTimeout(()=>{try{if(S!=='menu')o.hit(tx,tz)}catch(_){}},Math.round(T0*1000))}
+function heroWeaponFx(wp,e,hk,yy,zz,hd,sd){
+ FZ=zz;const fin=hk===3,foe=(typeof foesOf==='function'?foesOf(e):[]).filter(t=>t&&!t.dead)[0];
+ if(wp==='dagger'){ /* two thin blades crossing: small, fast, violet-white; the third hit is a big X */
+  const d=1.0,x=e.x+ux(e)*d,z=zz+uz(e)*d,g=fin?1.3:1,sg=hk===2?-1:1;
+  fxSpawn({tex:'cresg',col:0xb48cff,x,y:yy,z,life:.2,s0:1.3*g,s1:3.5*g,rot:hd-sg*.75,rv:sg*4.2,a:.9,fade:1.3});
+  fxSpawn({tex:'cres',col:0xffffff,x,y:yy,z,life:.15,s0:1.0*g,s1:2.8*g,rot:hd-sg*.75,rv:sg*4.2,a:1,fade:1.1});
+  fxSpawn({tex:'cres',col:0xe3ebff,x,y:yy+.08,z,life:.14,s0:.9*g,s1:2.4*g,rot:hd+sg*.85,rv:-sg*4.6,a:.9,fade:1.1});
+  fxBurst(x,yy,fin?12:5,0xd8ddff,fin?8:5);if(fin)fxRing(x,yy*.7,0xb48cff,2.4,.3);return 1}
+ const sx=e.x+ux(e)*.7,sz=zz+uz(e)*.7,tx=foe?foe.x:e.x+ux(e)*6,tz=foe?(foe.z||0):zz+uz(e)*6,ty=foe?foe.y+foe.h*.55:yy;
+ if(wp==='bow'){ /* muzzle flash, then a bright arrow streaks to the target and bursts */
+  fxSpawn({tex:'soft',col:0x9fd0ff,x:sx,y:yy,z:sz,life:.14,s0:.3,s1:1.1,a:.9,fade:1});fxRing(sx,yy,0x9fd0ff,1.3,.18);
+  fxBolt(sx,yy,sz,tx,tz,{speed:46,n:7,gap:.32,size:.42,col:0x6fa8ff,core:0xffffff,
+   hit:(x,z)=>{FZ=z;fxSpawn({tex:'cresg',col:0x6fa8ff,x,y:ty,z,life:.2,s0:1.2,s1:3,rot:hd,a:.9,fade:1.2});fxBurst(x,ty,fin?16:8,0xcfe0ff,fin?8:6);if(fin)fxRing(x,ty*.6,0x6fa8ff,2.6,.35)}});return 1}
+ if(wp==='staff'){ /* charge a glowing orb at the staff head, fire a bolt, blast at the target */
+  const hy=yy+.35;fxSpawn({tex:'soft',col:0x7a9bff,x:sx,y:hy,z:sz,life:.2,s0:.2,s1:1.5,a:.95,fade:1});fxSpawn({tex:'spark',col:0xffffff,x:sx,y:hy,z:sz,life:.18,s0:.9,s1:.3,a:1,fade:1});
+  fxBolt(sx,hy,sz,tx,tz,{speed:30,n:9,gap:.3,size:.62,col:0x6a8cff,core:0xe8f0ff,
+   hit:(x,z)=>{FZ=z;fxSpawn({tex:'soft',col:0xcfe0ff,x,y:ty,z,life:.3,s0:.6,s1:(fin?4.4:3.2),a:.9,fade:1.1});fxRing(x,.2,0x7a9bff,fin?4:3,.42);
+    fxBurst(x,ty,fin?28:14,0xa9c4ff,fin?10:7);if(fin){fxRing(x,.3,0xe8f0ff,5.2,.5);fxSpawn({tex:'cresg',col:0x6a8cff,x,y:ty,z,life:.3,s0:2.4,s1:5,rot:hd,a:.8,fade:1.2})}}});return 1}
+ return 0}
 function heroSlash(e){
  const hk=e.rig&&e.rig.hk?e.rig.hk():1,yy=e.y+e.h*.58,zz=e.z||0,V=new T.Vector3(e.x,yy,zz).project(cam),W=new T.Vector3(e.x+ux(e),yy,zz+uz(e)).project(cam);
  const hd=Math.atan2(W.y-V.y,(W.x-V.x)*(FW()/FH())),sd=hk===1?1:hk===2?-1:0,big=hk===3?1.3:1,d=1.2+.25*big;
+ const wp=e===P?(window.HERO_WEAPON||'sword'):'sword';if(wp!=='sword')return heroWeaponFx(wp,e,hk,yy,zz,hd,sd);
  FZ=zz;const x=e.x+ux(e)*d,z=zz+uz(e)*d;
  fxSpawn({tex:'cresg',col:0x5cc8ff,x,y:yy,z,life:.3,s0:2.2*big,s1:5.4*big,rot:hd-sd*.9,rv:sd*3.2,a:.95,fade:1.2});
  fxSpawn({tex:'cres',col:0xffffff,x,y:yy,z,life:.24,s0:1.7*big,s1:4.2*big,rot:hd-sd*.9,rv:sd*3.2,a:1,fade:1.1});
@@ -1239,7 +1266,7 @@ function fxAuraTick(e,dt){const a=e.fa;if(!a||!e.w)return;FZ=e.z||0;const t=FX.t
  if(live&&!air&&Math.abs(e.vx)>5&&em('du',16))fxDust(e.x-Math.sign(e.vx)*.3,1)}
 function fxTick(dt){FX.t+=dt;
  for(let i=FX.sp.length-1;i>=0;i--){const p=FX.sp[i];p.age+=dt;const k=p.age/p.life;if(k>=1){fxKill(p);FX.sp.splice(i,1);continue}
-  p.vy-=p.g*dt;const s=p.s.position;s.x+=p.vx*dt;s.y+=p.vy*dt;p.s.scale.setScalar(p.s0+(p.s1-p.s0)*(1-(1-k)*(1-k)));p.m.opacity=p.a*Math.pow(1-k,p.fade);if(p.rv)p.m.rotation=p.rot+p.rv*p.age}
+  p.vy-=p.g*dt;const s=p.s.position;s.x+=p.vx*dt;s.y+=p.vy*dt;if(p.vz)s.z+=p.vz*dt;p.s.scale.setScalar(p.s0+(p.s1-p.s0)*(1-(1-k)*(1-k)));p.m.opacity=p.a*Math.pow(1-k,p.fade);if(p.rv)p.m.rotation=p.rot+p.rv*p.age}
  fxAuraTick(P,dt);AIS().forEach(e=>fxAuraTick(e,dt))}
 /* ---------- combat ---------- */
 function hurt(t,from,raw,kb){
