@@ -742,7 +742,7 @@ function loadHero(){
  const EM=window.HERO_EMB,h64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer; /* the single-file build carries the hero inside the page; the repo build reads models/ */
  const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r});
  return HERO.p=Promise.race([
-  Promise.all([EM?Promise.resolve(h64(EM.m)):get('models/hero_main.glb').then(r=>r.arrayBuffer()),EM?Promise.resolve(h64(EM.o)):get('models/hero_old.glb').then(r=>r.arrayBuffer()),new Promise((ok,no)=>{const t=new T.TextureLoader().load(EM?'data:image/jpeg;base64,'+EM.t:'models/hero_tex.jpg',ok,undefined,no);})]).then(([a,b,tex])=>{
+  Promise.all([EM?Promise.resolve(h64(EM.m)):get('models/hero_main.glb?v=12').then(r=>r.arrayBuffer()),EM?Promise.resolve(h64(EM.o)):get('models/hero_old.glb?v=12').then(r=>r.arrayBuffer()),new Promise((ok,no)=>{const t=new T.TextureLoader().load(EM?'data:image/jpeg;base64,'+EM.t:'models/hero_tex.jpg?v=12',ok,undefined,no);}),fetch('models/weapons.json?v=12').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([a,b,tex,wd])=>{
    const M=heroGLB(a),GO=heroGLB(b),J=M.J,acc=M.acc,pr=J.meshes[0].primitives[0],at=pr.attributes,g=new T.BufferGeometry();
    g.setAttribute('position',new T.BufferAttribute(acc(at.POSITION),3));g.setAttribute('normal',new T.BufferAttribute(acc(at.NORMAL),3));g.setAttribute('uv',new T.BufferAttribute(acc(at.TEXCOORD_0),2));
    g.setAttribute('skinIndex',new T.BufferAttribute(acc(at.JOINTS_0),4));g.setAttribute('skinWeight',new T.BufferAttribute(acc(at.WEIGHTS_0),4));g.setIndex(new T.BufferAttribute(acc(pr.indices),1));
@@ -750,7 +750,7 @@ function loadHero(){
    tex.flipY=false;tex.anisotropy=8;if('colorSpace' in tex)tex.colorSpace=T.SRGBColorSpace;else tex.encoding=T.sRGBEncoding;
    const mat=new T.MeshStandardMaterial({color:0xffffff,map:tex,roughness:.8,metalness:0,side:T.DoubleSide});mat.skinning=true;
    const jn=J.skins[0].joints;
-   Object.assign(HERO,{J,acc,GO,accO:GO.acc,g,mat,ibm:acc(J.skins[0].inverseBindMatrices),FLOORY:J.nodes[jn[0]].translation?J.nodes[jn[0]].translation[1]:-1,
+   Object.assign(HERO,{WD:wd||null,J,acc,GO,accO:GO.acc,g,mat,ibm:acc(J.skins[0].inverseBindMatrices),FLOORY:J.nodes[jn[0]].translation?J.nodes[jn[0]].translation[1]:-1,
     box:g.boundingBox.clone(),jump:heroBuildJump(),roll:heroBuildRoll(),ok:1});
   }),
   new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),15000))
@@ -857,6 +857,50 @@ const swG=new THREE.Group();
 const qH=new THREE.Quaternion();nb.hand_r.getWorldQuaternion(qH);const qHi=qH.clone().invert();
 function mkSwN(hand){const s=new THREE.Group();s.position.set(-.04,-.075,.012).applyQuaternion(qHi);s.quaternion.copy(qHi);const t=new THREE.Group();t.position.set(0,0,1.22);s.add(t);hand.add(s);return[s,t]}
 const[swN,tipN]=mkSwN(nb.hand_r);
+/* ---- WEAPONS (creature viewer v11): sword / twin daggers / bow + quiver / staff, from models/weapons.json. Which one shows follows window.HERO_WEAPON
+   (set from the ticket's weapon_base). Wrapped in try so a problem here can never take the hero down. ---- */
+let WX=null;
+try{if(HERO.WD){
+ const WD=HERO.WD,GRIP_Q=new THREE.Quaternion(.5,.5,.5,.5);HERO.WG=HERO.WG||{};
+ const wMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.45,emissive:0x101e90,emissiveIntensity:.8,side:THREE.DoubleSide});
+ const wGeo=k=>{if(HERO.WG[k])return HERO.WG[k];const d=WD[k],bin=Uint8Array.from(atob(d.b),c=>c.charCodeAt(0)),nv=d.nv,nt=d.nt,q=new Int16Array(bin.buffer,0,nv*3),
+   io=nv*6+nv*3+((nv*3)%2?2:0),idx=new Uint16Array(bin.buffer,io,nt*3),PP=new Float32Array(nv*3),CC=new Float32Array(nv*3);
+  for(let i=0;i<nv;i++)for(let k2=0;k2<3;k2++){PP[i*3+k2]=d.c[k2]+q[i*3+k2]/32767*d.e[k2];CC[i*3+k2]=Math.pow(bin[nv*6+i*3+k2]/255,2.2)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(PP,3));g.setAttribute('color',new THREE.BufferAttribute(CC,3));
+  g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();return HERO.WG[k]=g};
+ /* weapon +Y (tip) -> hand frame +Z, weapon X -> hand Y, weapon Z -> hand X */
+ const mkWeapon=(k,spin=0)=>{const d=WD[k],m=new THREE.Mesh(wGeo(k),wMat);m.scale.setScalar(d.s);m.position.set(-d.grip[0]*d.s,-d.grip[1]*d.s,-d.grip[2]*d.s);
+  const S=new THREE.Group();S.add(m);S.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),spin*Math.PI/180);const G=new THREE.Group();G.quaternion.copy(GRIP_Q);G.add(S);return{G,M:m,S}};
+ const accent=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false});
+ /* left hand frame (same idea as the right one) */
+ const qHL=new THREE.Quaternion();nb.hand_l.getWorldQuaternion(qHL);const qHiL=qHL.clone().invert();
+ const swNL=new THREE.Group();swNL.position.set(.04,-.075,.012).applyQuaternion(qHiL);swNL.quaternion.copy(qHiL);nb.hand_l.add(swNL);
+ /* sword: the real sword mesh replaces the plain blade (same grip, so the trail and tip stay put) */
+ swG.children.forEach(c=>c.visible=false);const swM=mkWeapon('sword');swG.add(swM.G);
+ /* twin daggers: right one in the sword hand, a mirrored copy in the left */
+ const dagR=mkWeapon('dagger'),dagL=mkWeapon('dagger'),dagLM=new THREE.Group();dagLM.scale.set(-1,1,1);dagLM.add(dagL.G);swG.add(dagR.G);
+ const wLeft=new THREE.Group();wLeft.add(dagLM);
+ /* bow (left hand) with a glowing string */
+ const bowW=mkWeapon('bow',0),bowG=bowW.G;{const d=WD.bow,len=d.top[1]-d.bot[1],st=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,1,6),accent(0x9fd0ff,.9));
+  st.position.set(d.top[0],(d.top[1]+d.bot[1])/2,d.top[2]);st.scale.y=len;bowW.M.add(st)}
+ bowG.quaternion.premultiply(new THREE.Quaternion(1,0,0,0)).premultiply(new THREE.Quaternion(0.0671,0.0579,0.6541,0.7512));wLeft.add(bowG);
+ /* staff (left hand) with a glowing orb */
+ const stfW=mkWeapon('staff'),stfG=stfW.G;{const d=WD.staff,orb=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshBasicMaterial({color:0xcfeaff})),
+  halo=new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),accent(0x4a7bff,.35));orb.position.set(...d.head);halo.position.set(...d.head);stfW.M.add(orb);stfW.M.add(halo)}
+ wLeft.add(stfG);
+ /* quiver on the upper back (shown with the bow) */
+ const quiv=new THREE.Group();{const lea=new THREE.MeshStandardMaterial({color:0x14122c,roughness:.7,metalness:.2}),tube=new THREE.Mesh(new THREE.CylinderGeometry(.05,.042,.5,14),lea);quiv.add(tube);
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.053,.053,.03,14),new THREE.MeshStandardMaterial({color:0x3550ff,emissive:0x1a2fff,emissiveIntensity:.8}));band.position.y=.2;quiv.add(band);
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2,sh=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.3,6),new THREE.MeshStandardMaterial({color:0xcfd6ff,roughness:.5}));
+   sh.position.set(Math.cos(a)*.02,.35,Math.sin(a)*.02);quiv.add(sh);
+   const fl=new THREE.Mesh(new THREE.CylinderGeometry(.022,.004,.07,5),accent(0x4f7bff,.9));fl.position.set(Math.cos(a)*.02,.47,Math.sin(a)*.02);quiv.add(fl)}}
+ const qSp=new THREE.Quaternion();nb.spine_03.getWorldQuaternion(qSp);const quivN=new THREE.Group();quivN.quaternion.copy(qSp.clone().invert());nb.spine_03.add(quivN);
+ quiv.position.set(-.07,-.02,-.17);quiv.quaternion.setFromEuler(new THREE.Euler(-.12,0,.38));
+ WX={swM,dagR,dagLM,bowG,quiv,stfG,wLeft,swNL,quivN};
+}}catch(x){console.warn('weapon models failed',x);WX=null}
+/* show only the equipped weapon; s = stow scale (the dive roll stows the weapon) */
+function wStow(s){if(!WX)return;const b=window.HERO_WEAPON||'sword';WX.swM.G.visible=b==='sword';WX.dagR.G.visible=WX.dagLM.visible=b==='dagger';WX.bowG.visible=WX.quiv.visible=b==='bow';WX.stfG.visible=b==='staff';
+ WX.wLeft.visible=s>.02;WX.wLeft.scale.setScalar(Math.max(.02,s))}
 // retarget table: new local rotation = inv(parentRest) * oldLocal * parentRest * newRestLocal ; pelvis also gets the hip translation delta
 const MAP=[['Hips','pelvis'],['Spine','spine_01'],['Chest','spine_02'],['UpperChest','spine_03'],['Neck','neck_01'],['Head','head']];
 for(const[S,s]of[['L','l'],['R','r']]){
@@ -989,7 +1033,7 @@ function rollStep(dt){
  coat(Math.min(dt||.016,.033),vel,P.FL[0]);armPlant[0]=cl(P.HL[6]);armPlant[1]=cl(P.HR[6]);arm.updateMatrixWorld(true);retarget();rootA.updateMatrixWorld(true);
  // sword: auto-stow at take-off, re-equip at the end
  let swS=1;if(true){const rT=D.roll,e=u=>u*u*(3-2*u);if(ct<rT.stow)swS=1;else if(ct<rT.stow+.1)swS=1-e((ct-rT.stow)/.1);else if(ct<rT.equip)swS=0;else if(ct<rT.equip+.12)swS=e((ct-rT.equip)/.12)}
- swG.visible=swS>.02;swG.scale.setScalar(Math.max(.02,swS));return P}
+ swG.visible=swS>.02;swG.scale.setScalar(Math.max(.02,swS));wStow(swS);return P}
 let forceHands=true;const carryQ=new THREE.Quaternion(),XA=new V3(1,0,0),FA=[75,85,60],TA=[25,30,20];
 function curlHand(s,k){const sgz=s==='R'?1:-1;for(const f of['Index','Middle','Ring','Pinky'])FA.forEach((a,i)=>E(f+(i+1)+'.'+s,0,0,a*sgz*k));
  TA.forEach((a,i)=>E('Thumb'+(i+1)+'.'+s,0,0,a*sgz*k*.8))}
@@ -1004,6 +1048,8 @@ function gaitApply(){arm.updateMatrixWorld(true);retarget();rootA.updateMatrixWo
  const bb=D.box,s=H/(bb.max.y-bb.min.y),g0=new T.Group(),tilt=new T.Group(),fit=new T.Group(),inner=new T.Group();
  const baseY=-bb.min.y;inner.position.y=baseY;inner.add(rootB);inner.add(mesh);
  const swW=new T.Group();swW.matrixAutoUpdate=false;swW.add(swG);inner.add(swW);
+ let swWL=null,swWQ=null;
+ if(WX){swWL=new T.Group();swWL.matrixAutoUpdate=false;swWL.add(WX.wLeft);inner.add(swWL);swWQ=new T.Group();swWQ.matrixAutoUpdate=false;swWQ.add(WX.quiv);inner.add(swWQ)}
  swG.traverse(m=>{if(m.isMesh)m.material.userData.em=m.material.emissive?m.material.emissive.getHex():0});
  fit.add(inner);fit.scale.setScalar(s);fit.rotation.y=Math.PI/2;tilt.add(fit);g0.add(tilt);
  /* slash arc + guard disc (same look as the built-in knight) */
@@ -1037,12 +1083,12 @@ function gaitApply(){arm.updateMatrixWorld(true);retarget();rootA.updateMatrixWo
   if(lp)hitK=1+Math.floor(lpp)%3;if(!atk&&wasAtk)lastEnd=animT;wasAtk=atk;
   const moving=vsm>.45&&!dead;
   const m=rolling?'roll':atk?'combo':air?'jump':landT>0?'land':moving?'gait':'combo';
-  setMode(m);
+  setMode(m);if(m!=='roll'){r._rd0=r._rd1=0}
   guardW+=(((e.blk&&!atk&&!rolling)?1:0)-guardW)*Math.min(1,dt*14);
-  swG.visible=true;swG.scale.setScalar(1);
+  swG.visible=true;swG.scale.setScalar(1);wStow(1);
   let liftT=0;
-  if(m==='roll'){const R=D.roll,t0=R.t1+.04,t1=R.t9+.15,rr=1-Math.max(0,e.dash)/e.dashD;ct=t0+(t1-t0)*rr;
-   rollStep(dt);
+  if(m==='roll'){const R=D.roll,t0=R.t1+.04,t1=R.t7+.05,rr=1-Math.max(0,e.dash)/e.dashD;ct=t0+(t1-t0)*rr;
+   rollStep(dt);rollFx(e,r,rr,dt);
    /* the arena moves the body at exactly the pace the hero's hips travel, so planted hands and feet stay planted */
    const zf=c=>poseAt(c).h[2],dz=(zf(ct+.015)-zf(ct-.015))/.03*(t1-t0)/e.dashD,v=Math.max(0,dz)*s*(e.rfar||1),rd=e.rd||[Math.cos(e.ang||0),Math.sin(e.ang||0)];
    e.vx=rd[0]*v;e.vz=(rd[1]||0)*v}
@@ -1061,6 +1107,7 @@ function gaitApply(){arm.updateMatrixWorld(true);retarget();rootA.updateMatrixWo
   {const bz=e.bzT>0;if(bz!==bzOn){bzOn=bz;mat.userData.em=bz?0x4a0606:0;if(!e.fl)mat.emissive.setHex(mat.userData.em)}}
   lift+=(liftT-lift)*Math.min(1,dt*30);inner.position.y=baseY-lift;
   swW.matrix.copy(swN.matrixWorld);swW.matrixWorldNeedsUpdate=true;
+  if(swWL){swWL.matrix.copy(WX.swNL.matrixWorld);swWL.matrixWorldNeedsUpdate=true;swWQ.matrix.copy(WX.quivN.matrixWorld);swWQ.matrixWorldNeedsUpdate=true}
   /* stun recoil, slash arc, guard disc */
   tilt.rotation.z+=((e.stun>0&&!dead?.22:0)-tilt.rotation.z)*Math.min(1,dt*14);
   
@@ -1140,6 +1187,11 @@ function fxBurst(x,y,n,col,spd,dir){for(let i=0;i<n;i++){const an=dir!==undefine
  fxSpawn({tex:'spark',col,x,y,vx:Math.cos(an)*v,vy:Math.sin(an)*v+1,g:9,life:fxR(.22,.5),s0:fxR(.18,.32),s1:.04})}}
 function fxRing(x,y,col,r,life){fxSpawn({tex:'ring',col,x,y,life:life||.4,s0:.3,s1:r*2,fade:1.4})}
 function fxSmoke(x,y,n,col,sz){for(let i=0;i<n;i++)fxSpawn({tex:'soft',add:0,col,x:x+fxR(-.4,.4),y:y+fxR(-.1,.4),vx:fxR(-.5,.5),vy:fxR(.2,.9),life:fxR(.7,1.2),s0:(sz||.5)*.6,s1:(sz||.5)*1.9,a:.55})}
+/* roll tuning: HERO_ROLL = seconds the whole roll lasts (was .95); attacking in the last ROLL_CANCEL seconds cancels the get-up and starts the swing */
+const HERO_ROLL=.6,ROLL_CANCEL=.3;
+/* roll dust: a puff at take-off, a steady spray while rolling, a big cloud on the landing */
+function rollDust(e,n,big){const d=e.rd||[1,0],z=(e.z||0)+.4;for(let i=0;i<n;i++)fxSpawn({tex:'soft',add:0,col:0xb0a490,x:e.x-d[0]*fxR(0,.6)+fxR(-.35,.35),y:.1+fxR(0,.14),z,vx:-d[0]*fxR(.5,2.4)+fxR(-1.1,1.1),vy:fxR(.5,1.4)*(big?1.4:1),life:fxR(.5,.9)*(big?1.25:1),s0:.32,s1:(big?2.1:1.3)*fxR(.8,1.2),a:big?.65:.5})}
+function rollFx(e,r,rr,dt){if(!r._rd0){r._rd0=1;rollDust(e,18,1)}r._rda=(r._rda||0)+dt;if(r._rda>=1/70){r._rda=0;rollDust(e,1,0)}if(rr>.6&&!r._rd1){r._rd1=1;rollDust(e,26,1)}}
 function fxDust(x,n){for(let i=0;i<n;i++)fxSpawn({tex:'soft',add:0,col:0x9a8f80,x:x+fxR(-.3,.3),y:.12,vx:fxR(-1.2,1.2),vy:fxR(.2,.7),life:fxR(.3,.55),s0:.25,s1:.8,a:.45})}
 function fxSlash(e){if(e.rig&&e.rig.hero&&heroSlash(e))return;FZ=e.z||0;const col=e.wcol||(e===P?0xcfe9ff:0xffb0a0);fxSpawn({tex:'arc',col,x:e.x+ux(e)*Math.min(e===P?2.1:1.5,e.reach*.55),z:(e.z||0)+uz(e)*Math.min(e===P?2.1:1.5,e.reach*.55)+.4,y:e.y+e.h*.55,life:.16,s0:.7,s1:e.h>2.5?3.4:e===P?3.2:2.1,rot:e.face>0?-.35:Math.PI+.35})}
 function fxShock(x,r){fxRing(x,.1,0xff7a5a,r||2.2,.45);fxDust(x,10)}
@@ -1199,11 +1251,11 @@ function hurt(t,from,raw,kb){
  else{fxNum(t,d,FX.skill?'skill':'hit');fxHit(t,from,d,0);if(!t.arm&&!FX.dot){t.stun=.22;t.atk=0}shake=Math.max(shake,t!==P?.1:.2)}
  if(t===P&&P.undyT>0&&t.hp-d<=0){t.hp=Math.min(t.max,1+Math.round(t.max*P.undyP));P.undyT=0;P.inv=Math.max(P.inv,1.2);pop(P,'UNDYING WILL','#ffe9a8');fxRing(P.x,P.y+.9,0xffe9a8,3.4,.6);fxBurst(P.x,P.y+.9,24,0xffe9a8,9);shake=Math.max(shake,.5)}else t.hp=Math.max(0,t.hp-d);if(from===P&&P.bzT>0&&P.bzL>0&&!P.dead&&t!==P){const hl=Math.max(1,Math.round(d*P.bzL));P.hp=Math.min(P.max,P.hp+hl);fxNum(P,hl,'heal')}t.flash=.12;{const kx=t.x-from.x,kz=W3?t.z-(from.z||0):0,kl=Math.hypot(kx,kz)||1,km=kb*(t.arm?.3:1);t.vx=W3?kx/kl*km:(t.x>=from.x?1:-1)*km;t.vz=kz/kl*km}
  if(t.hp<=0){t.dead=true;t.blk=false;ring.visible=false;fxDeath(t);if(t===P)finish(false);else if(WV&&ENS.every(x=>x.dead))waveClear();else if(MODE!=='solo'&&!TICKET?ENS.every(x=>x.dead):t===ENS[0])finish(true);else{pop(t,'DOWN','#ffd166');if(t===E)setE(nearest())}}}
-function startAtk(e){if(e.atk>0||e.stun>0||e.dash>0||e.tele>0||e.dead)return false;e.atk=e.atkDur;e.hit=false;e.vx+=ux(e)*2.2;e.vz+=uz(e)*2.2;if(PVP&&e===P)PVP.a++;return true}
+function startAtk(e){if(e.dash>0&&e.dash<ROLL_CANCEL&&e.dashD>.35&&e.rig&&e.rig.hero)e.dash=0;if(e.atk>0||e.stun>0||e.dash>0||e.tele>0||e.dead)return false;e.atk=e.atkDur;e.hit=false;e.vx+=ux(e)*2.2;e.vz+=uz(e)*2.2;if(PVP&&e===P)PVP.a++;return true}
 function strike(e){if(PVP){if(e!==P||PVP.phase!=='fight'||E.dead)return;const dx=E.x-e.x;if(dx*e.face>-.3&&Math.abs(dx)<e.reach+.5&&Math.abs(E.y-e.y)<1.2)pvpSend({t:'hit',a:PVP.a});return}
  fxSlash(e);if(e===P&&P.auT>0)swWave({dmg:Math.max(1,Math.round(P.dmg*P.auP)),range:6});foesOf(e).forEach(t=>{const q=R3(e,t);if(q.f>-.3&&q.d<e.reach+(t.arm?.7:0)&&Math.abs(t.y-e.y)<1.1)hurt(t,e,qsDmg(e)*(e.boss&&e!==P?(e.jabMul||.65):1),e===P?5:4)})}
 function jump(e){if(e.dead||e.stun>0||e.jumps>=2)return;e.vy=(e.jumps?7.4:8.2)*(e.rig&&e.rig.hero?.784:1);e.jumps++;if(e.jumps===2)pop(e,'✦','#8fdcff')}
-function dash(e,dir){if(e.dead||e.dashCd>0||e.stun>0||e.st<14||e.tele>0)return;const hr=e.rig&&e.rig.hero;{const m=dv(e,dir);e.rd=m;e.rfar=1;e.vx=m[0]*(hr?.1:15);e.vz=m[1]*(hr?.1:15)}e.inv=hr?.55:.3;e.dash=e.dashD=hr?.95:.3;e.dashCd=.75;e.st-=14;e.atk=0}
+function dash(e,dir){if(e.dead||e.dashCd>0||e.stun>0||e.st<14||e.tele>0)return;const hr=e.rig&&e.rig.hero;{const m=dv(e,dir);e.rd=m;e.rfar=hr?1.15:1;e.vx=m[0]*(hr?.1:15);e.vz=m[1]*(hr?.1:15)}e.inv=hr?.48:.3;e.dash=e.dashD=hr?HERO_ROLL:.3;e.dashCd=hr?.65:.75;e.st-=14;e.atk=0}
 function aoe(e){const ao=e.aoeX||1.4,cx=e.x+ux(e)*ao,cz=(e.z||0)+uz(e)*ao;FZ=cz;fxShock(cx,e.aoeR||2.2);foesOf(e).forEach(t=>{if(Math.hypot(t.x-cx,W3?t.z-cz:0)<(e.aoeR||2.2)&&t.y<.8)hurt(t,e,e.dmg*1.4*(e.hitMul||1),5)})}
 function spawnWave(e,i){i=i||0;const gl=e.kind==='giant_slime',a=(gl?2.6:1.5)+i*2.1,x=e.x+ux(e)*a,z=(e.z||0)+uz(e)*a,m=new T.Mesh(gl?new T.SphereGeometry(.4,10,8):new T.ConeGeometry(.3,.9,4),mat(gl?0x7dff5a:(e.wcol||0x9be4ff)));m.position.set(x,gl?.4:.35,z);m.rotation.set(0,W3?-e.ang:0,gl?0:(W3?-Math.PI/2:-e.face*Math.PI/2));scene.add(m);
  waves.push({d:Math.max(1,Math.round(e.dmg*(e.wd||.7))),m,x,z,team:e.team,dx:ux(e),dz:uz(e),v:(gl?(e.enr?7.6:6.2):(e.enr?9.5:7.5))})}
@@ -1444,9 +1496,9 @@ function castD(d,el){
   case'aura':P.auT=f.dur;P.auP=f.pct/100;pop(P,'BLADE AURA','#9fdcff');break;
   default:return}
  QS.cd[d.id]=d.cd;fxCast(f,x0);QS.uses[d.id]=(QS.uses[d.id]||0)+1}
-function qsDash(far){const dir=inp.mx?Math.sign(inp.mx):P.face,hr=P.rig&&P.rig.hero;{const m=dv(P,dir);P.rd=m;P.rfar=far;P.vx=m[0]*(hr?.1:15*far);P.vz=m[1]*(hr?.1:15*far)}P.inv=hr?.55:.3;P.dash=P.dashD=hr?.95:.3;P.atk=0}
+function qsDash(far){const dir=inp.mx?Math.sign(inp.mx):P.face,hr=P.rig&&P.rig.hero;{const m=dv(P,dir);P.rd=m;P.rfar=far*(hr?1.15:1);P.vx=m[0]*(hr?.1:15*far);P.vz=m[1]*(hr?.1:15*far)}P.inv=hr?.48:.3;P.dash=P.dashD=hr?HERO_ROLL:.3;P.atk=0}
 /* ready screen + slot picker */
-function readyFor(j){kind=j.foe.rig;const mn=MODEL_OF[kind];if(mn&&!MODELS.t[mn])loadModel(mn);spawn(kind);S='menu';show('menu',0);show('res',0);show('pad',0);show('hud',0);
+function readyFor(j){window.HERO_WEAPON=(j.player&&j.player.weapon_base)||'sword';kind=j.foe.rig;const mn=MODEL_OF[kind];if(mn&&!MODELS.t[mn])loadModel(mn);spawn(kind);S='menu';show('menu',0);show('res',0);show('pad',0);show('hud',0);
  $('rd1').textContent=(j.boss?'Boss · ':'')+j.foe.name;$('rd2').textContent='Lv '+(j.player?j.player.level:'?')+' hero · foe HP '+j.foe.hp+' · '+(FOES[kind]?FOES[kind].tl:99)+'s time limit';readyDraw();show('ready',1)}
 function readyDraw(){const box=$('rslots');box.innerHTML='';QS.slots.forEach((d,i)=>{const b=document.createElement('button');b.className='rs'+(d?' f':'');if(d)b.dataset.kind=d.kind;b.style.setProperty('--kc',d?({strike:'#ff7a7a',heal:'#7dffb0',guard:'#8fdcff',buff:'#ffd166'}[d.kind]||'#c9b6ff'):'#8fdcff');
   b.innerHTML=d?`<i>${d.icon}</i>${d.name.replace(/</g,'&lt;')}<span>${d.label} · ${d.cd}s</span>`:'<i>＋</i>Empty<span>tap to set</span>';b.onclick=()=>qsPick(i);box.appendChild(b)})}
@@ -1515,7 +1567,7 @@ function pvpDmg(m){const t=m.you?P:E,f=m.you?E:P;if(t.dead)return;
 function pvpFrame(dt){PVP.acc+=dt;tl=Math.max(0,tl-dt);$('tm').textContent=Math.ceil(tl);
  if(PVP.acc>=.05){PVP.acc=0;pvpSend({t:'s',x:+P.x.toFixed(2),y:+P.y.toFixed(2),f:P.face,m:+(P.mx||0).toFixed(2),b:P.blk?1:0,k:P.dash>0?1:0,a:PVP.a})}}
 function remotePhys(e,dt){if(e.dead){phys(e,dt);return}const s=PVP&&PVP.snap;
- if(s){const k=Math.min(1,dt*14);e.x+=(s.x-e.x)*k;e.y+=(s.y-e.y)*k;e.face=s.f;e.mx=s.m;e.blk=!!s.b;e.inv=0;if(e.rig&&e.rig.hero){if(s.k&&!e.rolling){e.rolling=1;e.rd=[(s.m?Math.sign(s.m):s.f),0];e.rfar=1;e.dash=e.dashD=.95}else if(!s.k&&e.dash<=0)e.rolling=0;if(e.dash>0)e.dash-=dt}else e.dash=s.k?.1:0;
+ if(s){const k=Math.min(1,dt*14);e.x+=(s.x-e.x)*k;e.y+=(s.y-e.y)*k;e.face=s.f;e.mx=s.m;e.blk=!!s.b;e.inv=0;if(e.rig&&e.rig.hero){if(s.k&&!e.rolling){e.rolling=1;e.rd=[(s.m?Math.sign(s.m):s.f),0];e.rfar=1.15;e.dash=e.dashD=HERO_ROLL}else if(!s.k&&e.dash<=0)e.rolling=0;if(e.dash>0)e.dash-=dt}else e.dash=s.k?.1:0;
   if(s.a>PVP.ra){PVP.ra=s.a;e.atk=e.atkDur;e.hit=true}}
  ['stun','flash','pulse'].forEach(k=>{if(e[k]>0)e[k]-=dt});if(e.atk>0)e.atk-=dt}
 function pvpEnd(m){if(!PVP||PVP.over)return;PVP.over=true;try{PVP.ws&&PVP.ws.close()}catch(x){}S='over';
