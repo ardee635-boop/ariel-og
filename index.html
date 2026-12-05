@@ -1372,6 +1372,18 @@ async function loadClasses(){
   <div class="gr">Affinities <b>${c.affinities.join(' · ')}</b></div><p><i>${esc(c.philosophy)}</i></p>
   ${s.current===c.id?'<span class="chip ok">Your class</span>':s.available?`<button class="go" data-pick="${c.id}">Inspect ${esc(c.name)}</button>`:'<span class="chip">Locked</span>'}</div>`).join(''));
  $('ascBody').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>inspect(b.dataset.pick));
+ const lv=(s.levels||[]).map(l=>`<div class="gr"><b>${esc(l.id)}</b> · class level ${l.level}/${l.cap} ${l.active?'<span class="chip ok">Active</span>':`<button class="go ghost" data-sw="${esc(l.id)}">Switch</button>`}</div>`).join('');
+ const ex=(s.extra||[]).map(c=>`<div class="card crow"><h4>${esc(c.name)}</h4><div class="sp">${esc(c.weight)} · ${esc(c.range)} · ${esc(c.damage_type)}</div><p>${esc(c.summary)}</p>
+  ${(c.requirements||[]).map(q=>`<div class="gr">${q.met?'✓':'✗'} ${esc(q.label)}</div>`).join('')}
+  ${c.state==='unlocked'?'<span class="chip ok">Unlocked</span>':c.state==='available'?`<button class="go" data-un="${esc(c.id)}">Unlock ${esc(c.name)}</button>`:'<span class="chip">Locked</span>'}</div>`).join('');
+ if(lv||ex)$('ascBody').insertAdjacentHTML('beforeend',(lv?`<div class="card crow"><h4>Your classes</h4>${lv}${NOTE('Switching keeps your attributes, skills and traits. Each class levels on its own.')}</div>`:'')+(ex?`<h4 style="margin:14px 0 6px">More starting classes</h4>${ex}`:'')+'<div class="card crow"><h4>Proficiency &amp; weight</h4><div id="profBox" class="gr">Loading…</div></div>');
+ $('ascBody').querySelectorAll('[data-sw]').forEach(b=>b.onclick=async()=>{b.disabled=true;const k=await jpost('/api/niflheim/classes/switch',{class:b.dataset.sw});if(!k.ok)toast(k.j.error||'Could not switch.');else{await refreshMe();toast(k.j.message||'Switched.')}loadClasses()});
+ $('ascBody').querySelectorAll('[data-un]').forEach(b=>b.onclick=async()=>{b.disabled=true;const k=await jpost('/api/niflheim/classes/unlock',{class:b.dataset.un,confirm:true});if(!k.ok){toast(k.j.error||'Could not unlock.');return loadClasses()}await refreshMe();awaken(k.j.awakening||{lines:['You unlocked '+b.dataset.un+'.']})});
+ if($('profBox')){const pr=await api('/api/niflheim/proficiency');if(pr.ok){const P=pr.j.proficiency,W=pr.j.weight,row=(k,o)=>Object.entries(o).map(([n,v])=>`<div>${k} · <b>${esc(n)}</b> — ${esc(v.tier_name)} ${v.percent}%${v.requirement&&!v.requirement_met&&v.percent>=100?' · needs: '+esc(v.requirement.replace(/_/g,' ')):''}</div>`).join('');
+  const tr=(pr.j.trials||[]).map(t=>`<div style="margin-top:6px">🏅 <b>${esc(t.title)}</b> ${t.ready?`<button class="go" data-tr='${esc(JSON.stringify({kind:t.kind,name:t.name,legacy:t.legacy}))}'>Face it</button>`:'<span class="chip">'+esc(t.reason)+'</span>'}</div>`).join('');
+  const cs=(pr.j.class_skills||[]).map(s=>`<div>${s.kind==='signature'?'⭐':'◆'} <b>${esc(s.name)}</b> <span class="sp">${esc(s.class)}${s.class_level?' · class Lv '+s.class_level:''} — ${esc(s.effect)}</span></div>`).join('');
+  $('profBox').innerHTML=(row('Weapon',P.weapon)+row('Armour',P.armour)||'<div>No proficiency yet. Fight with a weapon to earn it.</div>')+`<div style="margin-top:8px">Carry load <b>${W.load}</b> / ${W.capacity}${W.penalty?` · penalty <b>${Math.round(W.penalty*100)}%</b> to movement, evasion and attack speed`:' · unburdened'}</div>`+(tr?`<h4 style="margin:12px 0 4px">Trials</h4>${tr}`:'')+(cs?`<h4 style="margin:12px 0 4px">Class skills</h4>${cs}`:'');
+  $('profBox').querySelectorAll('[data-tr]').forEach(b=>b.onclick=async()=>{b.disabled=true;const k=await jpost('/api/niflheim/trials/ticket',JSON.parse(b.dataset.tr));if(!k.ok||!k.j.ticket){toast((k.j&&k.j.error)||'The trial is not open.');return}location.href='arena.html?t='+encodeURIComponent(k.j.ticket)})}else $('profBox').textContent='Could not load proficiency.'}
 }
 async function inspect(id){
  const r=await jpost('/api/niflheim/classes/preview',{class:id});if(!r.ok)return toast(r.j.error||'Cannot inspect that class.');
@@ -1390,9 +1402,9 @@ let zoom=1;
 async function loadCTree(){
  const r=await api('/api/niflheim/classes/genealogy');if(!r.ok)return needClass();
  const t=r.j,tiers={};t.nodes.forEach(n=>(tiers[n.tier]=tiers[n.tier]||[]).push(n));
- const rows=Object.keys(tiers).sort((a,b)=>a-b).map(k=>`<div class="frow">${tiers[k].map(n=>`<div class="fn" data-c="${n.id}"><div class="tn ${n.state}"><b>${esc(n.name)}</b><div class="m">Tier ${n.tier} ${rk(n.rank)}${n.special?'<br>Special':''}${n.cp_cost?'<br>'+n.cp_cost+' CP':''}${n.min_level?' · Lv '+n.min_level+'+':''}</div>
+ const rows=Object.keys(tiers).sort((a,b)=>a-b).map(k=>`<div class="frow">${tiers[k].map(n=>`<div class="fn" data-c="${n.id}"><div class="tn ${n.state}"><b>${esc(n.name)}</b><div class="m">Tier ${n.tier} ${rk(n.rank)}${n.route?'<br>'+(n.route==='fusion'?'Fusion':'Mastery'):''}${n.level?'<br>Class Lv '+n.level+'/'+n.level_cap:''}</div>
   <span class="chip ${n.state==='current'?'ok':n.state==='available'?'av':''}">${esc(n.state)}</span></div></div>`).join('')}</div>`).join('');
- nbody(`<div class="zbar"><button id="zo">−</button><button id="zi">+</button></div><div class="ftree" id="ftree"><div class="fwrap" id="fwrap">${rows}<svg class="fsvg" id="fsvg"></svg></div></div>${NOTE('Class Points: <b>'+t.cp+'</b>. Tap a class for details.')}`);
+ nbody(`<div class="zbar"><button id="zo">−</button><button id="zi">+</button></div><div class="ftree" id="ftree"><div class="fwrap" id="fwrap">${rows}<svg class="fsvg" id="fsvg"></svg></div></div>${NOTE('Advancement costs no CP: Fusion needs both source classes at class level 25, Mastery needs the class at its level cap. Tap a class for details.')}`);
  const wrap=$('fwrap'),svg=$('fsvg'),draw=()=>{const wr=wrap.getBoundingClientRect(),z=zoom;svg.setAttribute('width',wrap.scrollWidth);svg.setAttribute('height',wrap.scrollHeight);
   svg.innerHTML=t.edges.map(e=>{const a=wrap.querySelector(`[data-c="${e.from}"] .tn`),b=wrap.querySelector(`[data-c="${e.to}"] .tn`);if(!a||!b)return'';
    const A=a.getBoundingClientRect(),B=b.getBoundingClientRect(),x1=(A.left+A.width/2-wr.left)/z,y1=(A.bottom-wr.top)/z,x2=(B.left+B.width/2-wr.left)/z,y2=(B.top-wr.top)/z;
@@ -1402,10 +1414,10 @@ async function loadCTree(){
  wrap.querySelectorAll('.fn').forEach(el=>el.onclick=()=>{const n=t.nodes.find(x=>x.id===el.dataset.c);
   const need=(n.requirements||[]).map(q=>(q.met?'✓ ':'✗ ')+q.label).join('\n');
   sheet({e:'Tier '+n.tier+' · '+n.rank+(n.placeholder?' · placeholder':''),t:n.name,p:(n.summary||'')+(need?'\n\n'+need:''),
-   b:(n.state==='available'?[{l:'Evolve · '+n.cp_cost+' CP',f:()=>evolve(n)}]:[]).concat([{l:'Close',ghost:1}])})});
+   b:(n.state==='available'?[{l:'Advance · '+(n.route==='fusion'?'Fusion':'Mastery'),f:()=>evolve(n)}]:[]).concat([{l:'Close',ghost:1}])})});
 }
-function evolve(n){sheet({e:'Evolve',t:'Become '+n.name+'?',p:'Costs '+n.cp_cost+' CP. Your attributes stay; future growth follows the new class.',b:[
- {l:'Confirm',f:async()=>{const k=await jpost('/api/niflheim/classes/evolve',{class:n.id,confirm:true});if(!k.ok)return toast(k.j.error||'Could not evolve.');await refreshMe();ptsBar();awaken(k.j.awakening||{lines:['You evolved.']})}},{l:'Cancel',ghost:1}]})}
+function evolve(n){sheet({e:'Advance',t:'Become '+n.name+'?',p:'No CP cost. Your source classes and attributes are kept; the new class starts at level 1 and its natural growth applies as it levels.',b:[
+ {l:'Confirm',f:async()=>{const k=await jpost('/api/niflheim/classes/advance',{class:n.id,confirm:true});if(!k.ok)return toast(k.j.error||'Could not evolve.');await refreshMe();ptsBar();awaken(k.j.awakening||{lines:['You evolved.']})}},{l:'Cancel',ghost:1}]})}
 // --- Skills: category + rank dropdowns + name search, all combined; one card per skill; each skill opens its own page + Skill Tree ---
 const rcol=s=>s.rank_color||RANKC[s.rank]||RANKC.common;
 const rkb=s=>`<span class="rk" style="color:${rcol(s)};border-color:${rcol(s)}">${esc(s.rank_name||pretty(s.rank))}</span>`;
