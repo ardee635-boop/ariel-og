@@ -501,12 +501,16 @@ function face3(dt){
 function ai3(e,dt){const t0=e.tgt||P,a=Math.atan2(t0.z-e.z,t0.x-e.x);if(e.tele<=0&&e.atk<=0&&e.lung<=0&&e.stun<=0&&!e.dead)e.ang+=wrapA(a-e.ang)*Math.min(1,dt*12);const m=e.mx;e.mx=m*Math.cos(a);e.mz=m*Math.sin(a);sync3(e)}
 function sep3(){const a=[P,...AL,...ENS].filter(e=>!e.dead);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const A=a[i],B=a[j],dx=B.x-A.x,dz=B.z-A.z,d=Math.hypot(dx,dz),m=(A.bw||.45)+(B.bw||.5)*.6+.2;if(d<m){const u=d>.001?[dx/d,dz/d]:[1,0],p=(m-d)/2;A.x-=u[0]*p;A.z-=u[1]*p;B.x+=u[0]*p;B.z+=u[1]*p}}}
 const CS={on:0,x:0,y:0,z:0,lx:0,lz:0};
+/* The camera never looks at the foe's raw position. In a duel that position comes over the internet, so it is run through a filter first:
+   a lag spike or a snap cannot shake your screen. Solo is unchanged (the foe is local and smooth). */
+let camEx=0,camEz=0,camEs=0;
 function cam3(dt){dt=RDT;const sm=SET.csm,pk=14-9*sm,yk=5.2-3.4*sm,mv=Math.abs(P.mx)+Math.abs(P.mz)>.1;let lx,lz,back;
- if(LOCK&&!E.dead){const dx=E.x-P.x,dz=E.z-P.z,sp=Math.hypot(dx,dz);
+ {const ez=E.z||0;if(!PVP||!camEs||Math.hypot(E.x-camEx,ez-camEz)>8){camEx=E.x;camEz=ez;camEs=1}else{const k=1-Math.exp(-dt*9);camEx+=(E.x-camEx)*k;camEz+=(ez-camEz)*k}}
+ if(LOCK&&!E.dead){const dx=camEx-P.x,dz=camEz-P.z,sp=Math.hypot(dx,dz);
   if(sp>.3){const ad=wrapA(Math.atan2(dz,dx)-camA);camA+=clamp(ad*(1-Math.exp(-yk*1.5*dt)),-3.2*dt,3.2*dt)}
   back=clamp(6.5+sp*.55,7.5,15)*PK;lx=P.x+dx*.4;lz=P.z+dz*.4}
  else{back=9.5*PK;
-  if(SET.cfol&&!E.dead&&performance.now()-CAMDRAG>1800){const dx=E.x-P.x,dz=E.z-P.z,sp=Math.hypot(dx,dz);
+  if(SET.cfol&&!PVP&&!E.dead&&performance.now()-CAMDRAG>1800){const dx=E.x-P.x,dz=E.z-P.z,sp=Math.hypot(dx,dz);
    if(sp>.5&&sp<18){const ad=wrapA(Math.atan2(dz,dx)-camA),ex=ad-clamp(ad,-.2,.2);camA+=clamp(ex*(1-Math.exp(-yk*(mv?.4:.9)*dt)),-1.6*dt,1.6*dt)}}
   lx=P.x+Math.cos(camA)*2;lz=P.z+Math.sin(camA)*2}
  back*=camZ;const fx=Math.cos(camA),fz=Math.sin(camA),cp=Math.cos(camP);let cx=P.x-fx*back*cp,cz=P.z-fz*back*cp;const cy=Math.max(1.2,1.1+back*Math.sin(camP)),rr=Math.hypot(cx,cz),lim=19.5*Math.max(1,PK);if(rr>lim){cx*=lim/rr;cz*=lim/rr}
@@ -518,6 +522,7 @@ const frame=$('frame'),FW=()=>frame.clientWidth||innerWidth,FH=()=>frame.clientH
 const LOWPOW=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 /* Sharpness: phones used to render at 1.25x and get stretched up to the screen's real density (soft/blurry), and the governor could drop to 0.6x.
    Now: render at up to 2x on phones (3x with ?hq=1), never go below 1x (1.5x with ?hq=1), and use MSAA unless the screen is dense enough to hide jaggies. */
+const ARENA_BUILD='arena 2026-12-07 camera';console.info(ARENA_BUILD,location.origin);
 const HQ=!!new URLSearchParams(location.search).get('hq'),DPR=devicePixelRatio||1;
 let PIXR=Math.min(DPR,HQ?3:2);const PIXMIN=Math.min(PIXR,HQ?1.5:1);
 const renderer=new T.WebGLRenderer({antialias:DPR<2||HQ,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(PIXR);
@@ -1838,7 +1843,7 @@ function qsMore(){const m=(id,n,ic,kind,cd,fx,label)=>({id,name:n,icon:ic,kind,c
 function qsReset(){potReset();fxClear();QS.uses={};QS.cd={};QS.fx=[];QS.proj.forEach(p=>scene.remove(p.m));QS.proj=[];
  ['gT','gP','evT','evP','dodge1','buT','buP','cnT','cnD','hotT','hotR','barV','barT','hasT','hasP','swT','swP','bzT','bzP','bzA','bzL','heavyT','loopT','loopD','loopN','loopSpin','auT','auP','drawT','parryT','undyT','undyP'].forEach(k=>P[k]=0);swReset();['weakT','weakP','markT','markP','slT','slP'].forEach(k=>E[k]=0);
  P.cb=null;P.cbs=null;Combat.equip(P,Combat.pick);P.spd0=P.spd;E.spd0=E.spd}
-function qsBuild(){const box=$('slots');box.innerHTML='';QS.el=QS.slots.map((d,i)=>{const b=document.createElement('button');b.className='slot'+(d?'':' empty')+(DUELTOK?' off':'');if(d)b.dataset.kind=d.kind;
+function qsBuild(){const box=$('slots');box.innerHTML='';QS.el=QS.slots.map((d,i)=>{const b=document.createElement('button');b.className='slot'+(d?'':' empty')+(DUELTOK&&!PVP?' off':'');if(d)b.dataset.kind=d.kind;
   b.innerHTML=`<span class="k">${i+1}</span><span class="ic">${d?d.icon:'＋'}</span><span class="sn">${d?d.name.replace(/</g,'&lt;'):'Empty'}</span><span class="lb">${d?d.label:DUELTOK?'':'set up'}</span><span class="cv"></span><span class="tm"></span>`;
   b.addEventListener('pointerdown',e=>{e.preventDefault();cast(i)});box.appendChild(b);return b});if(window.layoutPad)layoutPad()}
 function qsRender(){QS.slots.forEach((d,i)=>{const b=QS.el[i];if(!b||!d)return;const r=Math.max(0,QS.cd[d.id]||0),cool=r>0;
@@ -1873,7 +1878,7 @@ function qsStrike(d){const f=d.fx,dir=E.x>=P.x?1:-1;P.face=dir;
  const dist=D1(E,P);if(dist>P.reach+.5){{const u=W3?[(E.x-P.x)/(dist||1),(E.z-P.z)/(dist||1)]:[dir,0],m=Math.min(18,(dist-P.reach)*7);P.vx+=u[0]*m;P.vz+=u[1]*m}P.dash=.16;P.dashD=0;P.inv=.16}
  if(f.heavy){P.heavyT=.84;P.atk=0}if(f.flurry){const T0=f.hits*.12+.1;P.loopT=P.loopD=T0;P.loopN=Math.round(f.hits*.6);P.loopSpin=0;P.inv=Math.max(P.inv,T0+.1);P.atk=0;P.hit=true;pop(P,'THOUSAND CUTS','#cfe9ff')}go(f.heavy?.42:.16)}
 function nope(el){if(el){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope')}try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}
-function cast(i){const d=QS.slots[i];if(!d&&S==='fight'&&!PVP&&!DUELTOK){const wd=Combat.def(P);toast(wd.skills.source==='account'?'Empty slot. Set it up before the fight.':wd.name+' skills are not defined yet');return}
+function cast(i){if(PVP){pvpCast(i);return}const d=QS.slots[i];if(!d&&S==='fight'&&!PVP&&!DUELTOK){const wd=Combat.def(P);toast(wd.skills.source==='account'?'Empty slot. Set it up before the fight.':wd.name+' skills are not defined yet');return}
  if(d&&S==='fight'&&!PVP&&!DUELTOK&&P&&!P.dead){const cd=QS.cd[d.id]||0;if((cd>0&&cd<=.5)||P.stun>0){QS.buf={i,t:.6};if(QS.el[i])QS.el[i].classList.add('q');return}}
  castD(d,QS.el[i]);vib(10)}
 function qsBuf(dt){const b=QS.buf;if(!b)return;b.t-=dt;const d=QS.slots[b.i];if(!d||b.t<=0||S!=='fight'||P.dead){QS.buf=null;QS.el.forEach(x=>x.classList.remove('q'));return}
@@ -1971,6 +1976,10 @@ function pvpStart(j){
  Combat.equip(P,j.you.weapon_base||'sword');Combat.equip(E,j.foe.weapon_base||'sword')
  $('pn').textContent=j.you.name+' · Lv '+j.you.level;$('en').textContent=j.foe.name+' · Lv '+j.foe.level;$('tP').textContent=j.you.name;$('tE').textContent=j.foe.name;ring.visible=false;
  PVP={info:j,side:j.side,ws:null,phase:'wait',snap:null,a:0,ra:0,acc:0,over:false,tries:0,key:j.wsKey,buf:[],off:null,jit:.01,delay:.12,lastSend:0,pingT:0,ping:0};pvpBadge();tl=j.match_seconds;
+ P.spd0=P.spd;P.atkDur0=P.atkDur;PVP.ok=[true,true,true,true];
+ /* skills in duels: the account server sends each fighter's 4 slots for the weapon they hold; the duel server runs them. We only say "cast slot i". */
+ QS.slots=[0,1,2,3].map(i=>{const x=(j.you.skills||[])[i];return x&&x.id?x:null});for(const k in QS.cd)QS.cd[k]=0;qsBuild();
+
  S='fight';show('menu',0);show('res',0);show('styles',0);show('sdesc',0);show('hud',1);show('pad',1);$('back').style.display='none';
  $('mode').textContent='Live duel';$('tm').textContent=tl;toast('Waiting for '+j.foe.name+'…');pvpConnect()}
 function pvpConnect(){if(!PVP||PVP.over)return;const ws=new WebSocket(API_BASE.replace(/^http/,'ws')+'/ws/duel?k='+encodeURIComponent(PVP.key));PVP.ws=ws;
@@ -1980,19 +1989,25 @@ function pvpConnect(){if(!PVP||PVP.over)return;const ws=new WebSocket(API_BASE.r
   await new Promise(r=>setTimeout(r,1500));if(!PVP||PVP.over)return;
   try{const j=await pvpInfo();if(j){PVP.key=j.wsKey;pvpConnect()}else pvpEnd({outcome:'cancel',reason:'Duel is no longer open.',summary:''})}catch(x){ws.onclose()}}}
 function pvpMsg(m){if(!PVP)return;
- if(m.t==='sync'){PVP.buf.length=0;PVP.phase=m.phase==='fight'?'fight':PVP.phase;PVP.tries=0;P.hp=m.hp.me;E.hp=m.hp.foe;tl=m.left;if(m.phase==='lobby')PVP.phase='wait'}
+ if(m.t==='sync'){if(m.sk){PVP.ok=m.sk;QS.el.forEach((b,i)=>{if(QS.slots[i])b.classList.toggle('off',!m.sk[i])})}PVP.buf.length=0;PVP.phase=m.phase==='fight'?'fight':PVP.phase;PVP.tries=0;P.hp=m.hp.me;E.hp=m.hp.foe;tl=m.left;if(m.phase==='lobby')PVP.phase='wait'}
  else if(m.t==='wait')toast('Waiting for '+PVP.info.foe.name+'…');
  else if(m.t==='go'){PVP.phase='cd';tl=m.dur;let n=m.in;toast(String(n));const iv=setInterval(()=>{n--;if(n>0)toast(String(n));else clearInterval(iv)},1000)}
  else if(m.t==='fight'){PVP.phase='fight';tl=m.left;pop({x:0,y:1.2,h:1},'FIGHT!','#ffd166')}
  else if(m.t==='foe')pvpPush(m.s);
  else if(m.t==='pg'){const r=Math.max(0,(performance.now()/1000-m.c)*1000);PVP.ping=PVP.ping?PVP.ping+(r-PVP.ping)*.3:r;pvpBadge()}
  else if(m.t==='dmg')pvpDmg(m);
+ else if(m.t==='cast'){if(!m.you)pvpCastFx(E,m.kind,{dur:m.dur,pct:m.pct},m.name,false)}
+ else if(m.t==='castno'){const d=QS.slots[m.i];if(d)QS.cd[d.id]=0;toast('Skill not ready')}
+ else if(m.t==='dbf'){if(m.k==='root'){P.stun=Math.max(P.stun,m.dur);P.atk=0;P.blk=false;pop(P,'ROOTED','#b9f2a8')}else if(m.k==='slow'){P.slT=m.dur;P.slP=m.pct;pop(P,'SLOWED','#9fd0ff')}else if(m.k==='weak')pop(P,'WEAKENED','#c8b6ff');else if(m.k==='mark')pop(P,'MARKED','#ffb0b0')}
+ else if(m.t==='hp'){const up=m.hp.me-P.hp;if(up>=Math.max(3,P.max*.02))fxNum(P,Math.round(up),'heal');P.hp=m.hp.me;E.hp=m.hp.foe}
  else if(m.t==='tick'){tl=m.left}
  else if(m.t==='foeoff')toast(PVP.info.foe.name+' disconnected ('+m.secs+'s to return)');
  else if(m.t==='foeon')toast(PVP.info.foe.name+' is back');
  else if(m.t==='end')pvpEnd(m)}
 function kb(t,f,v){let dx=t.x-f.x,dz=W3?(t.z||0)-(f.z||0):0;if(!dx&&!dz)dx=1;const l=Math.hypot(dx,dz);t.vx=dx/l*v;if(W3)t.vz=dz/l*v}
 function pvpDmg(m){const t=m.you?P:E,f=m.you?E:P;if(t.dead)return;
+ if(m.miss){pop(t,m.parry?'PARRY':'MISS','#d6c8ff');t.pulse=.15;P.hp=m.hp.me;E.hp=m.hp.foe;return}
+ if(m.abs>0)pop(t,'ABSORB '+Math.round(m.abs),'#9fd0ff');if(m.undy)pop(t,'UNDYING WILL','#ffe9a8');
  if(m.blk){t.st=Math.max(0,t.st-(m.d*2+8));t.pulse=.2;fxNum(t,m.d,'block');fxHit(t,f,m.d,1);kb(t,f,1.5);if(t===P&&t.st<=0){t.blk=false;t.stun=1;pop(t,'GUARD BROKEN','#ffd166')}}
  else{fxNum(t,m.d,'hit');fxHit(t,f,m.d,0);t.stun=.22;t.atk=0;shake=Math.max(shake,t!==P?.1:.2);kb(t,f,5)}
  t.flash=.12;P.hp=m.hp.me;E.hp=m.hp.foe}
@@ -2024,6 +2039,25 @@ function remotePhys(e,dt){if(e.dead){phys(e,dt);return}const B=PVP&&PVP.buf;
   if(e.rig&&e.rig.hero){if(a.k&&!e.rolling){e.rolling=1;e.rd=a.r?[a.r[0],a.r[1]]:[(a.m?Math.sign(a.m):a.f),0];e.rfar=ROLL_FAR;e.dash=e.dashD=HERO_ROLL}else if(!a.k&&e.dash<=0)e.rolling=0;if(e.dash>0)e.dash-=dt}else e.dash=a.k?.1:0;
   if(a.a>PVP.ra){PVP.ra=a.a;e.atk=e.atkDur;e.hit=false}}
  ['stun','flash','pulse'].forEach(k=>{if(e[k]>0)e[k]-=dt});if(e.atk>0){e.atk-=dt;if(!e.hit&&e.atk<=e.hitAt){e.hit=true;FZ=e.z||0;fxSlash(e)}}}
+/* ---- skills in duels ---- */
+const DUEL_DMG=['strike','wave','intent','rush','whirl','rise','rain','draw','orbit','throw','plunge','oath','giant','fissure','vortex','sunder','bleed'];
+function pvpCast(i){const d=QS.slots[i];if(!d||!PVP||PVP.phase!=='fight'||S!=='fight'||P.dead||E.dead)return;
+ if(PVP.ok&&PVP.ok[i]===false){toast('Not available in duels');return}
+ if((QS.cd[d.id]||0)>0||P.stun>0)return;
+ QS.cd[d.id]=d.cd;pvpSend({t:'cast',i});pvpCastFx(P,d.kind,d.fx,d.name,true);vib(10)}
+function pvpCastFx(e,k,f,name,mine){f=f||{};FZ=e.z||0;
+ const col={guard:'#8fdcff',barrier:'#9fd0ff',buff:'#ffb86b',aura:'#ffb86b',heal:'#7dffb0',stamina:'#ffe28a',evade:'#d6c8ff',dodge:'#d6c8ff',dash:'#d6c8ff',blink:'#c9b6ff',swift:'#c9b6ff',counter:'#ffcf8f',parry:'#ffcf8f',berserk:'#ff8a6b',undying:'#ffe9a8',weaken:'#c8b6ff',slow:'#9fd0ff',root:'#b9f2a8',mark:'#ffb0b0'}[k]||'#ffd166';
+ pop(e,name,col);
+ if(DUEL_DMG.includes(k)){e.atk=e.atkDur;e.hit=!!mine;if(mine)fxSlash(e);fxRing(e.x,.25,0xffd9a0,2.4,.4)}
+ else fxRing(e.x,.25,parseInt(col.slice(1),16),1.8,.45);
+ if(!mine)return;                                   /* movement skills move YOU, on your own screen; the server allows the extra speed */
+ if(k==='dash'){qsDash(f.far||1);if(f.haste){P.hasT=f.haste.dur;P.hasP=f.haste.pct/100}}
+ else if(k==='evade'&&f.dash)qsDash(1);
+ else if(k==='blink'){if(W3){P.x+=ux(P)*3.2;P.z+=uz(P)*3.2}else P.x=clamp(P.x+P.face*3.2,-ARENA,ARENA);P.inv=.2}
+ else if(k==='swift'){P.swT=f.dur;P.swP=f.pct/100}}
+function pvpSkillTick(dt){for(const k in QS.cd)if(QS.cd[k]>0)QS.cd[k]-=dt;
+ ['swT','hasT','slT'].forEach(k=>{if(P[k]>0)P[k]-=dt});
+ P.spd=P.spd0*(P.swT>0?1+P.swP:1)*(P.slT>0?1-P.slP:1);P.atkDur=P.atkDur0/(P.hasT>0?1+P.hasP:1)}
 function pvpEnd(m){if(!PVP||PVP.over)return;PVP.over=true;try{PVP.badge&&PVP.badge.remove()}catch(x){}try{PVP.ws&&PVP.ws.close()}catch(x){}S='over';
  if(m.outcome==='win')E.dead=true;else if(m.outcome==='loss')P.dead=true;
  const T={win:'Victory',loss:'Defeated',draw:'Draw',cancel:'Duel cancelled'};
@@ -2166,14 +2200,14 @@ function adaptRes(raw){EMA+=(raw-EMA)*.08;const now=performance.now()/1000;
  /* coming back up: sharpness first, effects after */
  else if(FAST>300&&now-LASTDOWN>12){FAST=0;if(PIXR<PIXMAX){PIXR=Math.min(PIXMAX,PIXR+.25);renderer.setPixelRatio(PIXR);fit()}else if(QT>0){QT--;applyTier()}}
  if(QT>=3&&now-OLSEC>1){OLSEC=now;setOutlines(false)}
- if(FPSEL){FPSEL.textContent=Math.round(1/Math.max(.001,EMA))+' fps · q'+QT+' · x'+PIXR.toFixed(2)}}
+ if(FPSEL){FPSEL.textContent=Math.round(1/Math.max(.001,EMA))+' fps · q'+QT+' · x'+PIXR.toFixed(2)+' · '+ARENA_BUILD}}
 const FPSEL=new URLSearchParams(location.search).get('fps')?Object.assign(document.body.appendChild(document.createElement('div')),{style:'position:fixed;left:6px;top:6px;z-index:99;font:11px monospace;color:#7dffb0;background:#0008;padding:2px 6px;border-radius:4px;pointer-events:none'}):null;
 const PIXMINX=0;let TS=1,SDT=.016;function loop(now){requestAnimationFrame(loop);const raw=Math.min(.05,(now-last)/1000||0);SDT+=(Math.min(.05,Math.max(.004,raw))-SDT)*(raw>SDT*2.5?1:.35);const dt=SDT*TS*(CL.t>0?(CL.pre>0?.06:CL.k):1);RDT=raw;last=now;adaptRes(raw);time+=dt;if(CL.t>0){CL.t-=raw;if(CL.pre>0)CL.pre-=raw;if(CL.t<=0){CL.t=0;clashVeil(0)}}if(HUDDIRTY&&!$('pad').hidden){HUDDIRTY=0;applyHud()}
  if(S==='fight'||S==='over'){
   if(S==='fight'){
    const mx=kmx()||inp.mx;if(HOLDF&&P.atk<=0&&!P.dead&&P.stun<=0)act('F');
    P.blk=!!(inp.blk||kblk())&&P.stun<=0&&P.atk<=0&&P.dash<=0&&P.st>12&&!P.dead;if(W3)in3();else{P.mx=mx;if(mx&&P.atk<=0&&P.stun<=0)P.face=Math.sign(mx)}
-   if(PVP){if(PVP.phase!=='fight'){P.mx=0;P.blk=false}pvpFrame(dt)}
+   if(PVP){if(PVP.phase!=='fight'){P.mx=0;P.blk=false}pvpFrame(dt);pvpSkillTick(dt)}
    else{qsTick(dt);AIS().forEach(e=>{e.tgt=pickTgt(e);think(e,dt);if(W3)ai3(e,dt)});if(WV){if(WV.t>0){WV.t-=dt;if(WV.t<=0)nextWave()}hudTx($('mode'),'Wave '+Math.min(WV.n,WV.total)+'/'+WV.total+' · '+alive().length+' left')}tl-=dt;hudTx($('tm'),Math.max(0,Math.ceil(tl)));if(tl<=0)finish(WV?false:P.hp/P.max>ENS[0].hp/ENS[0].max,1)}}
   else{P.mx=0;P.mz=0;AIS().forEach(e=>{e.mx=0;e.mz=0})}
   if(W3)face3(dt);phys(P,dt);if(PVP)remotePhys(E,dt);else AIS().forEach(e=>phys(e,dt));if(W3)sep3();Combat.tick(dt);
