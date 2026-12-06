@@ -508,8 +508,11 @@ function cam3(dt){dt=RDT;const sm=SET.csm,pk=14-9*sm,yk=5.2-3.4*sm,mv=Math.abs(P
 const frame=$('frame'),FW=()=>frame.clientWidth||innerWidth,FH=()=>frame.clientHeight||innerHeight;
 // Perf: phones/tablets get no MSAA and a lower pixel ratio, and the ratio drops further on its own if frames run long.
 const LOWPOW=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-let PIXR=Math.min(devicePixelRatio||1,LOWPOW?1.25:2);const PIXMIN=LOWPOW?.6:1;
-const renderer=new T.WebGLRenderer({antialias:!LOWPOW&&(devicePixelRatio||1)<1.5,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(PIXR);
+/* Sharpness: phones used to render at 1.25x and get stretched up to the screen's real density (soft/blurry), and the governor could drop to 0.6x.
+   Now: render at up to 2x on phones (3x with ?hq=1), never go below 1x (1.5x with ?hq=1), and use MSAA unless the screen is dense enough to hide jaggies. */
+const HQ=!!new URLSearchParams(location.search).get('hq'),DPR=devicePixelRatio||1;
+let PIXR=Math.min(DPR,HQ?3:2);const PIXMIN=Math.min(PIXR,HQ?1.5:1);
+const renderer=new T.WebGLRenderer({antialias:DPR<2||HQ,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(PIXR);
 $('stage').appendChild(renderer.domElement);
 const scene=new T.Scene();scene.fog=new T.Fog(0x000000,30,95);
 const cam=new T.PerspectiveCamera(38,1,.5,260);
@@ -1959,7 +1962,7 @@ function pvpStart(j){
  P.z=E.z=0;P.ang=me<0?0:Math.PI;E.ang=me<0?Math.PI:0;camA=P.ang;LOCK=false;camP=.42;   /* 3D: each player starts behind their hero, facing the other */
  Combat.equip(P,j.you.weapon_base||'sword');Combat.equip(E,j.foe.weapon_base||'sword')
  $('pn').textContent=j.you.name+' · Lv '+j.you.level;$('en').textContent=j.foe.name+' · Lv '+j.foe.level;$('tP').textContent=j.you.name;$('tE').textContent=j.foe.name;ring.visible=false;
- PVP={info:j,side:j.side,ws:null,phase:'wait',snap:null,a:0,ra:0,acc:0,over:false,tries:0,key:j.wsKey};tl=j.match_seconds;
+ PVP={info:j,side:j.side,ws:null,phase:'wait',snap:null,a:0,ra:0,acc:0,over:false,tries:0,key:j.wsKey,buf:[],off:null,jit:.01,delay:.12,lastSend:0,pingT:0,ping:0};pvpBadge();tl=j.match_seconds;
  S='fight';show('menu',0);show('res',0);show('styles',0);show('sdesc',0);show('hud',1);show('pad',1);$('back').style.display='none';
  $('mode').textContent='Live duel';$('tm').textContent=tl;toast('Waiting for '+j.foe.name+'…');pvpConnect()}
 function pvpConnect(){if(!PVP||PVP.over)return;const ws=new WebSocket(API_BASE.replace(/^http/,'ws')+'/ws/duel?k='+encodeURIComponent(PVP.key));PVP.ws=ws;
@@ -1969,11 +1972,12 @@ function pvpConnect(){if(!PVP||PVP.over)return;const ws=new WebSocket(API_BASE.r
   await new Promise(r=>setTimeout(r,1500));if(!PVP||PVP.over)return;
   try{const j=await pvpInfo();if(j){PVP.key=j.wsKey;pvpConnect()}else pvpEnd({outcome:'cancel',reason:'Duel is no longer open.',summary:''})}catch(x){ws.onclose()}}}
 function pvpMsg(m){if(!PVP)return;
- if(m.t==='sync'){PVP.phase=m.phase==='fight'?'fight':PVP.phase;PVP.tries=0;P.hp=m.hp.me;E.hp=m.hp.foe;tl=m.left;if(m.phase==='lobby')PVP.phase='wait'}
+ if(m.t==='sync'){PVP.buf.length=0;PVP.phase=m.phase==='fight'?'fight':PVP.phase;PVP.tries=0;P.hp=m.hp.me;E.hp=m.hp.foe;tl=m.left;if(m.phase==='lobby')PVP.phase='wait'}
  else if(m.t==='wait')toast('Waiting for '+PVP.info.foe.name+'…');
  else if(m.t==='go'){PVP.phase='cd';tl=m.dur;let n=m.in;toast(String(n));const iv=setInterval(()=>{n--;if(n>0)toast(String(n));else clearInterval(iv)},1000)}
  else if(m.t==='fight'){PVP.phase='fight';tl=m.left;pop({x:0,y:1.2,h:1},'FIGHT!','#ffd166')}
- else if(m.t==='foe')PVP.snap=m.s;
+ else if(m.t==='foe')pvpPush(m.s);
+ else if(m.t==='pg'){const r=Math.max(0,(performance.now()/1000-m.c)*1000);PVP.ping=PVP.ping?PVP.ping+(r-PVP.ping)*.3:r;pvpBadge()}
  else if(m.t==='dmg')pvpDmg(m);
  else if(m.t==='tick'){tl=m.left}
  else if(m.t==='foeoff')toast(PVP.info.foe.name+' disconnected ('+m.secs+'s to return)');
@@ -1984,13 +1988,35 @@ function pvpDmg(m){const t=m.you?P:E,f=m.you?E:P;if(t.dead)return;
  if(m.blk){t.st=Math.max(0,t.st-(m.d*2+8));t.pulse=.2;fxNum(t,m.d,'block');fxHit(t,f,m.d,1);kb(t,f,1.5);if(t===P&&t.st<=0){t.blk=false;t.stun=1;pop(t,'GUARD BROKEN','#ffd166')}}
  else{fxNum(t,m.d,'hit');fxHit(t,f,m.d,0);t.stun=.22;t.atk=0;shake=Math.max(shake,t!==P?.1:.2);kb(t,f,5)}
  t.flash=.12;P.hp=m.hp.me;E.hp=m.hp.foe}
-function pvpFrame(dt){PVP.acc+=dt;tl=Math.max(0,tl-dt);$('tm').textContent=Math.ceil(tl);
- if(PVP.acc>=.05){PVP.acc=0;pvpSend({t:'s',x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+(P.z||0).toFixed(2),g:+(P.ang||0).toFixed(3),n:+(P.mz||0).toFixed(2),r:(P.dash>0&&P.rd)?[+P.rd[0].toFixed(2),+(P.rd[1]||0).toFixed(2)]:0,f:P.face,m:+(P.mx||0).toFixed(2),b:P.blk?1:0,k:P.dash>0?1:0,a:PVP.a})}}
-function remotePhys(e,dt){if(e.dead){phys(e,dt);return}const s=PVP&&PVP.snap;
- if(s){const k=Math.min(1,dt*14);e.x+=(s.x-e.x)*k;e.y+=(s.y-e.y)*k;if(W3){e.z+=((s.z||0)-e.z)*k;if(s.g!==undefined)e.ang+=wrapA(s.g-e.ang)*Math.min(1,dt*16);e.mz=s.n||0}e.face=s.f;e.mx=s.m;e.blk=!!s.b;e.inv=0;if(e.rig&&e.rig.hero){if(s.k&&!e.rolling){e.rolling=1;e.rd=s.r?[s.r[0],s.r[1]]:[(s.m?Math.sign(s.m):s.f),0];e.rfar=ROLL_FAR;e.dash=e.dashD=HERO_ROLL}else if(!s.k&&e.dash<=0)e.rolling=0;if(e.dash>0)e.dash-=dt}else e.dash=s.k?.1:0;
-  if(s.a>PVP.ra){PVP.ra=s.a;e.atk=e.atkDur;e.hit=false}}
+/* NETCODE: send our state 30x/s stamped with our own clock (c). The foe's packets go into a small buffer and are played back
+   ~0.1 s late, so there is always a next packet to move toward. Delay adapts to the connection's jitter. If the buffer runs dry we
+   coast on the last velocity for a moment instead of freezing. This is what makes the other player move smoothly instead of in steps. */
+function pvpBadge(){let b=PVP&&PVP.badge;if(!b&&PVP){b=PVP.badge=document.createElement('div');b.style.cssText='position:fixed;right:8px;top:6px;z-index:60;font:11px monospace;background:#0007;padding:2px 6px;border-radius:4px;pointer-events:none';document.body.appendChild(b)}
+ if(!b)return;const p=Math.round(PVP.ping||0);b.textContent=p?p+' ms':'… ms';b.style.color=!p?'#aaa':p<80?'#7dffb0':p<160?'#ffd166':'#ff7a6b'}
+function pvpPush(m){const P_=PVP,now=performance.now()/1000;let c=m.c;
+ if(c==null)c=now-(P_.off||0);else{const d=now-c;if(P_.off===null||d<P_.off)P_.off=d;else P_.off+=(d-P_.off)*.002;P_.jit+=(Math.abs(d-P_.off)-P_.jit)*.05}
+ const B=P_.buf;if(B.length&&c<=B[B.length-1].c)return;
+ B.push({c,x:m.x,y:m.y,z:m.z||0,g:m.g===undefined?0:m.g,n:m.n||0,m:m.m||0,f:m.f,b:m.b,k:m.k,r:m.r,a:m.a});if(B.length>60)B.shift()}
+function pvpFrame(dt){const now=performance.now()/1000;tl=Math.max(0,tl-dt);$('tm').textContent=Math.ceil(tl);
+ if(now-PVP.lastSend>=.031){PVP.lastSend=now;pvpSend({t:'s',c:+now.toFixed(3),x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+(P.z||0).toFixed(2),g:+(P.ang||0).toFixed(3),n:+(P.mz||0).toFixed(2),r:(P.dash>0&&P.rd)?[+P.rd[0].toFixed(2),+(P.rd[1]||0).toFixed(2)]:0,f:P.face,m:+(P.mx||0).toFixed(2),b:P.blk?1:0,k:P.dash>0?1:0,a:PVP.a})}
+ if(now-PVP.pingT>=2){PVP.pingT=now;pvpSend({t:'p',c:+now.toFixed(3)})}
+ const want=Math.min(.35,Math.max(.09,.045+2.5*PVP.jit));PVP.delay+=(want-PVP.delay)*Math.min(1,dt*(want>PVP.delay?3:.6))}
+function remotePhys(e,dt){if(e.dead){phys(e,dt);return}const B=PVP&&PVP.buf;
+ if(B&&B.length&&PVP.off!==null){
+  const rt=performance.now()/1000-PVP.off-PVP.delay,n=B.length;let i=n-1;while(i>=0&&B[i].c>rt)i--;
+  const a=B[Math.max(0,i)],b=i>=0?B[i+1]:null;let x=a.x,y=a.y,z=a.z,g=a.g;
+  if(b){const u=Math.min(1,Math.max(0,(rt-a.c)/Math.max(.001,b.c-a.c)));x+=(b.x-a.x)*u;y+=(b.y-a.y)*u;z+=(b.z-a.z)*u;g=a.g+wrapA(b.g-a.g)*u}
+  else if(i>=0&&n>1){const q=B[n-2],h=Math.max(.005,a.c-q.c),t=Math.min(.1,Math.max(0,rt-a.c));let vx=(a.x-q.x)/h,vz=(a.z-q.z)/h;const v=Math.hypot(vx,vz);if(v>14){vx*=14/v;vz*=14/v}x+=vx*t;z+=vz*t}
+  while(n>3&&B.length>2&&B[1].c<rt-.4)B.shift();
+  if(!b&&i>=0)PVP.delay=Math.min(.35,PVP.delay+dt*.15);                         /* starved: grow the buffer */
+  const far=Math.hypot(x-e.x,z-(e.z||0))>7,k=far?1:1-Math.exp(-dt*40);          /* small leftover jitter is smoothed; a huge jump just snaps */
+  let sx=(x-e.x)*k,sz=(z-(e.z||0))*k;const st=Math.hypot(sx,sz),mx=20*dt;if(!far&&st>mx){sx*=mx/st;sz*=mx/st}   /* catching up after a stall is capped at run speed, never a lurch */
+  e.x+=sx;e.y+=(y-e.y)*k;if(W3){e.z+=sz;e.ang+=wrapA(g-e.ang)*(far?1:Math.min(1,dt*22));e.mz=a.n}
+  e.face=a.f;e.mx=a.m;e.blk=!!a.b;e.inv=0;
+  if(e.rig&&e.rig.hero){if(a.k&&!e.rolling){e.rolling=1;e.rd=a.r?[a.r[0],a.r[1]]:[(a.m?Math.sign(a.m):a.f),0];e.rfar=ROLL_FAR;e.dash=e.dashD=HERO_ROLL}else if(!a.k&&e.dash<=0)e.rolling=0;if(e.dash>0)e.dash-=dt}else e.dash=a.k?.1:0;
+  if(a.a>PVP.ra){PVP.ra=a.a;e.atk=e.atkDur;e.hit=false}}
  ['stun','flash','pulse'].forEach(k=>{if(e[k]>0)e[k]-=dt});if(e.atk>0){e.atk-=dt;if(!e.hit&&e.atk<=e.hitAt){e.hit=true;FZ=e.z||0;fxSlash(e)}}}
-function pvpEnd(m){if(!PVP||PVP.over)return;PVP.over=true;try{PVP.ws&&PVP.ws.close()}catch(x){}S='over';
+function pvpEnd(m){if(!PVP||PVP.over)return;PVP.over=true;try{PVP.badge&&PVP.badge.remove()}catch(x){}try{PVP.ws&&PVP.ws.close()}catch(x){}S='over';
  if(m.outcome==='win')E.dead=true;else if(m.outcome==='loss')P.dead=true;
  const T={win:'Victory',loss:'Defeated',draw:'Draw',cancel:'Duel cancelled'};
  setTimeout(()=>{$('rt').textContent=T[m.outcome]||'Duel over';$('rs').textContent=[m.reason,m.summary].filter(Boolean).join(' ');
@@ -2126,9 +2152,11 @@ let SLOWF=0,FAST=0,QT=0,EMA=.016,LASTDOWN=-99,PIXMAX=PIXR,OLSEC=0;
 function setOutlines(v){scene.traverse(o=>{if(o.userData&&o.userData.ol)o.visible=v})}
 function applyTier(){FXCAP=QT>=2?70:QT>=1?110:170;if(QT>=3)setOutlines(false);else setOutlines(true)}
 function adaptRes(raw){EMA+=(raw-EMA)*.08;const now=performance.now()/1000;
- if(EMA>.024){SLOWF++;FAST=0}else if(EMA<.0185){FAST++;SLOWF=Math.max(0,SLOWF-1)}else{SLOWF=Math.max(0,SLOWF-1);FAST=Math.max(0,FAST-1)}
- if(SLOWF>30){SLOWF=0;LASTDOWN=now;if(PIXR>PIXMIN){PIXR=Math.max(PIXMIN,PIXR-.25);renderer.setPixelRatio(PIXR);fit()}else if(QT<3){QT++;applyTier()}}
- else if(FAST>300&&now-LASTDOWN>12){FAST=0;if(QT>0){QT--;applyTier()}else if(PIXR<PIXMAX){PIXR=Math.min(PIXMAX,PIXR+.25);renderer.setPixelRatio(PIXR);fit()}}
+ if(EMA>.029){SLOWF++;FAST=0}else if(EMA<.0185){FAST++;SLOWF=Math.max(0,SLOWF-1)}else{SLOWF=Math.max(0,SLOWF-1);FAST=Math.max(0,FAST-1)}
+ /* going down: trim particles first, then resolution (but never below PIXMIN, that is what made it blurry), outlines last */
+ if(SLOWF>45){SLOWF=0;LASTDOWN=now;if(QT<2){QT++;applyTier()}else if(PIXR>PIXMIN){PIXR=Math.max(PIXMIN,PIXR-.25);renderer.setPixelRatio(PIXR);fit()}else if(QT<3){QT++;applyTier()}}
+ /* coming back up: sharpness first, effects after */
+ else if(FAST>300&&now-LASTDOWN>12){FAST=0;if(PIXR<PIXMAX){PIXR=Math.min(PIXMAX,PIXR+.25);renderer.setPixelRatio(PIXR);fit()}else if(QT>0){QT--;applyTier()}}
  if(QT>=3&&now-OLSEC>1){OLSEC=now;setOutlines(false)}
  if(FPSEL){FPSEL.textContent=Math.round(1/Math.max(.001,EMA))+' fps · q'+QT+' · x'+PIXR.toFixed(2)}}
 const FPSEL=new URLSearchParams(location.search).get('fps')?Object.assign(document.body.appendChild(document.createElement('div')),{style:'position:fixed;left:6px;top:6px;z-index:99;font:11px monospace;color:#7dffb0;background:#0008;padding:2px 6px;border-radius:4px;pointer-events:none'}):null;
