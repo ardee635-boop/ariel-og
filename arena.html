@@ -339,7 +339,7 @@ const WEAPONS={
    {name:'Twin slash',anim:[.70,1.02],mult:.6,hit:{kind:'arc',reach:.8},fx:'cuts'},
    {name:'Flurry',anim:[1.04,1.36],mult:.7,hit:{kind:'arc',reach:.8},fx:'cuts'},
    {name:'Finisher',anim:[1.46,1.84],mult:1.4,hit:{kind:'arc',reach:.8},fx:'cuts'}]},
-  skills:{list:[]},passives:[]},
+  skills:{source:'account'},passives:[]},
  bow:{id:'bow',name:'Bow',icon:'🏹',stance:'bow',light:{a:0xffd400,b:0xfff6b0,c:0xffe36a},          /* vibrant yellow */
   targeting:{mode:'aim',range:11},                              /* turns to the nearest foe in 11 m and shoots straight along that line */
   normal:{label:'SHOOT',time:[.45,.2],window:.95,origin:{f:.7,h:.66},steps:[
@@ -348,16 +348,18 @@ const WEAPONS={
    {name:'Rapid shot',anim:[1.25,1.61],mult:.7,hit:{kind:'line',range:10,width:.55,speed:40},fx:'arrow'},
    {name:'Rapid shot',anim:[1.57,1.93],mult:.7,hit:{kind:'line',range:10,width:.55,speed:40},fx:'arrow'},
    {name:'Power shot',anim:[2.0,4.1],mult:2.2,hit:{kind:'line',range:10,width:.8,speed:28,pierce:true},fx:'arrow'}]},
-  skills:{list:[]},passives:[]},
+  skills:{source:'account'},passives:[]},
  staff:{id:'staff',name:'Staff',icon:'🪄',stance:'staff',light:{a:0x3d6bff,b:0xc4dcff,c:0x6a9bff},      /* magical blue */
   targeting:{mode:'aim',range:10},
   normal:{label:'CAST',time:[.5,.2],window:.95,origin:{f:.8,h:.9},steps:[
    {name:'Arcane bolt',anim:[.3,1.6],mult:1,hit:{kind:'line',range:9,width:.7,speed:20},fx:'bolt'},
    {name:'Sweep',anim:[1.72,2.2],mult:.9,hit:{kind:'wave',len:5.5,half:1.7,speed:11},fx:'sweep'},
    {name:'Overcharge slam',anim:[2.3,3.5],mult:1.6,hit:{kind:'nova',at:2.2,r:3.1},fx:'slam'}]},
-  skills:{list:[]},passives:[]}};
+  skills:{source:'account'},passives:[]}};
 Object.values(WEAPONS).forEach(d=>d.normal.steps.forEach((s,i)=>s.i=i+1));
 let PROJ=[];
+/* skills that only make sense with the sword (they use the sword's own animations and effects) */
+const SWORD_ONLY=new Set(['wave','intent','rush','whirl','draw','fissure','vortex','orbit','throw','plunge','giant','rise','rain','aura','parry']);
 const Combat={
  pick:'sword',                                                   /* the equipped weapon id; survives respawns and rematches */
  def:e=>(e&&e.cb&&e.cb.def)||WEAPONS.sword,
@@ -370,13 +372,19 @@ const Combat={
   if(!WEAPONS[id])id='sword';const old=e.cb;
   if(old&&old.id!==id){                                          /* 1. deactivate the current weapon */
    PROJ=PROJ.filter(p=>p.e!==e);e.atk=0;e.hit=false;e.heavyT=0;e.loopT=0;if(e.rig&&e.rig.rs)e.rig.rs();
-   if(e===P&&old.def.skills.source==='account'){swReset();['auT','heavyT','loopT','drawT','parryT','bzT'].forEach(k=>{P[k]=0})}}   /* the sword's arts stop with it */
+   if(e===P&&old.id==='sword'){swReset();['auT','heavyT','loopT','drawT','parryT','bzT'].forEach(k=>{P[k]=0})}}   /* the sword's arts stop with it */
   const def=WEAPONS[id];e.cbs=e.cbs||{};const cb=e.cbs[id]||(e.cbs[id]={id,cd:{}});cb.def=def;e.cb=cb;
   if(e===P||PVP||e.rk==='p'&&e.kind==='ai'){e.atkDur0=e.atkDur=def.normal.time[0];e.hitAt=def.normal.time[1]}   /* 2. its swing timing */
   if(e===P){Combat.pick=id;window.HERO_WEAPON=id;Combat.loadSkills();Combat.ui()}                              /* 3. its skills, cooldowns, interface */
  },
  loadSkills(){const d=Combat.def(P),cb=P.cb;QS.cd=cb.cd;QS.buf=null;QS.fx=QS.fx.filter(f=>!f.wp||f.wp===d.id);
-  if(d.skills.source==='account')QS.slots=(DATA&&DATA.quick)?DATA.quick.slots.slice():qsDemo();
+  if(d.skills.source==='account'){const q=(DATA&&DATA.quick)?DATA.quick.slots.slice():qsDemo();
+   if(d.id==='sword')QS.slots=q;
+   else{                       /* dagger / bow / staff: same account skills, minus the sword-only arts; empty slots are filled from what you own */
+    const ok=x=>x&&!SWORD_ONLY.has(x.fx&&x.fx.kind),sl=q.map(x=>ok(x)?x:null),have=new Set(sl.filter(Boolean).map(x=>x.id)),
+     pool=((DATA&&DATA.quick&&DATA.quick.usable)||(DATA&&DATA.quick?[]:qsMore())).filter(ok);
+    for(let i=0;i<sl.length;i++)if(!sl[i]){const n=pool.find(x=>!have.has(x.id));if(n){sl[i]=n;have.add(n.id)}}
+    QS.slots=sl}}
   else QS.slots=[0,1,2,3].map(i=>d.skills.list[i]||null);
   qsBuild()},
  ui(){const d=Combat.def(P),c=$('wChip'),f=$('bF');if(c)c.textContent=d.icon+' '+d.name;if(f)f.textContent=d.normal.label},
