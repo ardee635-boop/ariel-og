@@ -1553,6 +1553,7 @@ function animGlb(e,dt){
  if(r.glb&&r.upd){e.walk+=dt*(5+Math.abs(e.mx)*e.spd*1.3);r.upd(e,dt,0,mv,ap)}
  const on=e.flash>0;if(on!==e.fl){e.fl=on;e.mats.forEach(m=>m.emissive?m.emissive.setHex(on?0x777777:(m.userData.em||0)):m.color.setHex(on?0xffffff:m.userData.c0))}
  e.w.position.set(e.x,e.y,e.z||0);e.w.rotation.z=e.dead&&!r.nofall?e.face*e.dy*1.5:0;r.g.rotation.y=r.yaw!==undefined?r.yaw:(W3?-e.ang:(e.face>0?0:Math.PI));
+  if(e.anim&&r.glb)skillPose(r,e,dt);
  e.blob.position.x=e.x;e.blob.position.z=e.z||0;e.blob.scale.setScalar(Math.max(.3,1-e.y/4));e.ringM.position.x=e.x;e.ringM.position.z=e.z||0;e.ringM.material.opacity=.6+.35*Math.sin(time*4)}
 const collect=g=>{const a=[];g.traverse(m=>m.isMesh&&!m.userData.skip&&a.push(m.material));return a};
 const rcol=e=>(e.rk||e.kind)==='p'?ST.P.rc:ST.R.rc;
@@ -1875,6 +1876,102 @@ function qsTick(dt){regenTick(dt);potTick(dt);qsBuf(dt);
  QS.proj=QS.proj.filter(p=>{p.t+=dt;const k=Math.min(1,p.t/p.d);p.m.position.set(p.x0+(p.x1-p.x0)*k,p.y0+(p.y1-p.y0)*k+Math.sin(k*Math.PI)*.4,p.z0+(p.z1-p.z0)*k);if(k>=1){scene.remove(p.m);p.fn();return false}return true})}
 function qsHit(f){if(E.dead||S!=='fight')return;let d=f.dmg_min?f.dmg_min+Math.random()*(f.dmg-f.dmg_min):f.dmg;if(f.exec_bonus&&E.hp/E.max<f.exec_below)d*=1+f.exec_bonus;if(f.el==='fire')for(let n=1;n<=3;n++)QS.fx.push({t:n,fn:()=>{if(!E.dead)hurt(E,P,d/15,0)}});if(f.el==='ice'){E.slowT=3;E.slowP=.3}if(f.el==='lightning'&&Math.random()<.25)E.stun=Math.max(E.stun,1);if(f.el==='wind'&&!E.dead)E.x+=(E.x>=P.x?1:-1)*2;FX.skill=1;hurt(E,P,d,f.heavy?9:f.flurry?.4:4);FX.skill=0;if(f.heavy&&!E.dead){E.stun=Math.max(E.stun,.7);FZ=E.z||0;fxRing(E.x,.25,0xff9a4d,3.2,.5);fxBurst(E.x,.6,18,0xffc07a,7);shake=Math.max(shake,.5);fxSlash(P)}if(f.flurry&&!E.dead){FZ=E.z||0;fxSlash(P);fxBurst(E.x,E.y+.9,6,0xcfe9ff,6);shake=Math.max(shake,.12)}if(f.vuln&&!E.dead){E.vulnT=f.vdur||8;E.vulnP=f.vuln/100;pop(E,'ARMOR BREAK','#ffb0b0');FZ=E.z||0;fxRing(E.x,.3,0xff9a9a,2,.4)}if(f.dot&&!E.dead)swBleed(E,f);if(f.slow&&!E.dead){E.slT=f.slow.dur;E.slP=f.slow.pct/100}}
 function qsBolt(col,fn){const m=new T.Mesh(new T.SphereGeometry(.22,10,8),new T.MeshBasicMaterial({color:col}));scene.add(m);const x0=P.x+ux(P)*.6,z0=(P.z||0)+uz(P)*.6;QS.proj.push({m,t:0,d:Math.max(.12,D1(E,P)/22),x0,z0,z1:E.z||0,x1:E.x,y0:P.y+1.1,y1:E.y+1,fn})}
+/* ---------- Sword skill body animations: layered over the hero rig. Each key: [time s, hips turn, chest turn, lean (deg), upper arm (side,up,fwd), forearm (side,up,fwd)] ---------- */
+const SKA={
+ heavy_slash:{dur:1.15,k:[[0,0,0,0,[.3,-.8,.3],[0,0,1]],[.3,30,50,-6,[.8,.4,-.3],[.1,1,-.4]],[.36,26,52,-6,[.8,.45,-.3],[.1,1,-.5]],[.44,-20,-8,18,[.2,-.3,.95],[-.1,-.2,1]],[.58,-32,-45,24,[-.4,-.7,.6],[-.9,-.4,.3]],[.85,-28,-38,18,[-.3,-.85,.4],[-.8,-.5,.2]],[1.15,0,0,0,[.3,-.8,.3],[0,0,1]]]},
+ mana_slash:{dur:.8,k:[[0,0,0,0,[.3,-.8,.3],[0,0,1]],[.26,18,35,-8,[.4,.8,-.2],[0,.8,-.7]],[.38,-10,-12,16,[.1,0,1],[-.2,-.2,1]],[.55,-18,-30,18,[-.3,-.6,.7],[-.6,-.5,.6]],[.8,0,0,0,[.3,-.8,.3],[0,0,1]]]},
+ blade_flurry:{dur:.75,k:[[0,0,0,4,[.4,-.5,.5],[0,.2,1]],[.08,20,35,4,[.8,.3,.2],[.2,.8,.3]],[.2,-15,-30,14,[-.2,-.4,.9],[-.9,-.3,.4]],[.3,-18,-35,6,[-.3,.5,.6],[-.6,.8,.1]],[.42,14,25,14,[.5,-.6,.7],[.7,-.5,.6]],[.52,6,20,-4,[.3,.9,.2],[0,.8,-.6]],[.64,-8,-15,20,[0,-.4,1],[0,-.5,1]],[.75,0,0,0,[.3,-.8,.3],[0,0,1]]]},
+ whirlwind:{dur:1.5,spin:1,k:[[0,0,0,0,[.3,-.8,.3],[0,0,1]],[.18,20,45,8,[.7,0,-.7],[.5,0,-.9]],[.35,0,0,10,[1,.05,.1],[1,0,.2]],[1.25,0,0,10,[1,0,.1],[1,0,.2]],[1.5,0,0,0,[.3,-.8,.3],[0,0,1]]]},
+ rush:{dur:.5,k:[[0,0,0,0,[.3,-.8,.3],[0,0,1]],[.08,12,20,28,[.6,-.7,-.4],[.3,-.6,-.7]],[.32,8,12,32,[.6,-.7,-.5],[.3,-.5,-.8]],[.5,0,0,0,[.3,-.8,.3],[0,0,1]]]},
+ parry:{dur:.6,k:[[0,0,0,0,[.3,-.8,.3],[0,0,1]],[.07,-8,-18,-6,[.4,-.3,.85],[-.8,.6,.2]],[.45,-8,-18,-8,[.4,-.25,.85],[-.8,.65,.2]],[.6,0,0,0,[.3,-.8,.3],[0,0,1]]]}};
+/* Dagger, bow and staff: rest -> wind-up -> (hold) -> release -> rest. A pose is [hips, chest, lean, right upper, right fore, left upper, left fore]. */
+(()=>{const R=[0,0,0,[.3,-.8,.3],[0,0,1],[-.3,-.8,.3],[0,0,1]];
+ const K=(dur,w,r,tw=.35,tr=.5)=>({dur,k:[[0,...R],[dur*tw,...w],[dur*(tr-.08),...w],[dur*tr,...r],[dur*.8,...r],[dur,...R]]});
+ const bow=(dur,up,lean,tr)=>K(dur,[25,65,lean,[.8,up,-.35],[-1,up*.3,.3],[-.15,up,1],[0,up,1]],[25,60,lean,[.9,up-.1,-.8],[0,up,-1],[-.2,up,1],[0,up,1]],.4,tr);
+ const rise=[0,0,-10,[.35,.85,.3],[0,1,.2],[-.35,.85,.3],[0,1,.2]],push=[0,-6,15,[.2,0,1],[-.1,0,1],[-.2,0,1],[.1,0,1]],gather=[10,25,-4,[.5,-.5,.5],[-.6,.3,.7],[-.5,-.5,.5],[.6,.3,.7]];
+ Object.assign(SKA,{
+  dagger_flurry:{dur:1.2,k:[[0,...R],...[1,2,3,4,5,6,7,8].map(i=>[i*.13,i%2?18:-18,i%2?28:-28,14,i%2?[.6,-.2,.5]:[.1,-.1,1],i%2?[.3,.3,.8]:[-.3,0,1],i%2?[-.1,-.1,1]:[-.6,-.2,.5],i%2?[.3,0,1]:[-.3,.3,.8]]),[1.2,...R]]},
+  backstab:K(.6,[20,40,10,[.6,.1,-.7],[.2,.6,.7],[-.2,-.2,.9],[0,.1,1]],[-15,-30,22,[.1,-.2,1],[-.1,-.1,1],[-.7,-.5,-.3],[-.3,-.6,.4]]),
+  dagger_throw:K(.6,[30,55,-10,[.7,.6,-.5],[0,.8,-.6],[-.3,0,1],[0,0,1]],[-20,-35,20,[.1,.1,1],[-.3,-.3,1],[-.7,-.6,-.2],[-.3,-.6,.3]]),
+  evasive_step:K(.55,[-25,-35,-18,[.8,-.4,.2],[.2,.1,1],[-.8,-.4,.2],[-.2,.1,1]],[25,30,-14,[.8,-.5,-.1],[.4,0,.9],[-.8,-.5,-.1],[-.4,0,.9]]),
+  bleeding_edge:K(.9,[0,10,8,[.2,-.3,.9],[-.8,.4,.4],[-.2,-.3,.9],[.8,.4,.4]],[0,-10,4,[.7,-.5,.4],[.6,0,.8],[-.6,-.6,.3],[-.2,-.2,1]]),
+  blink:K(.45,[0,0,30,[.5,-.8,-.3],[.2,-.7,.3],[-.5,-.8,-.3],[-.2,-.7,.3]],[0,0,-8,[.6,-.6,.2],[.2,0,1],[-.6,-.6,.2],[-.2,0,1]],.35,.55),
+  stealth:K(.8,[0,0,32,[.4,-.8,.4],[-.3,-.2,.9],[-.4,-.8,.4],[.3,-.2,.9]],[0,0,22,[.4,-.8,.3],[-.2,0,1],[-.4,-.8,.3],[.2,0,1]]),
+  piercing_arrow:bow(.9,0,0,.6),rapid_shot:bow(.5,0,4,.55),snipe:bow(1.3,0,6,.8),charged_shot:bow(1.2,0,8,.8),rain_of_arrows:bow(1.1,.8,-14,.6),
+  arcane_burst:K(1.1,rise,push,.45,.65),meteor_fall:K(1.6,rise,[0,0,30,[.3,-.3,1],[0,-.8,.6],[-.3,-.3,1],[0,-.8,.6]],.4,.8),
+  mana_shield:K(1,gather,[0,0,0,[.9,0,.4],[.2,.7,.7],[-.9,0,.4],[-.2,.7,.7]]),
+  blind:K(.7,gather,rise),mana_bind:K(.9,[15,35,0,[.5,.2,-.3],[0,.8,.5],[-.3,0,1],[0,0,1]],push),
+  mana_prison:K(1,[0,0,-6,[1,.1,.2],[.8,.5,.3],[-1,.1,.2],[-.8,.5,.3]],push),
+  elemental_roulette:K(1.2,[20,30,-6,[.3,.3,.9],[-.5,.8,.3],[-.3,.3,.9],[.5,.8,.3]],push,.55,.7),
+  arcane_blessing:K(1.3,gather,[0,0,-12,[.8,.6,.1],[.5,1,.1],[-.8,.6,.1],[-.5,1,.1]],.4,.55)});})();
+/* ---------- field effects: what each skill does to the arena itself ---------- */
+function fieldFx(id,e){if(!e)return;const o=e===P?E:P;if(!o)return;
+ const at=t=>new T.Vector3(t.x,(t.y||0),W3?(t.z||0):0),from=at(e),to=at(o),dir=to.clone().sub(from).setY(0).normalize();
+ const mat=(c,a=.8,x={})=>new T.MeshBasicMaterial(Object.assign({color:c,transparent:true,opacity:a,side:2,depthWrite:false,blending:T.AdditiveBlending},x));
+ const add=(geo,m,delay,dur,fn)=>{const o3=new T.Mesh(geo,m);o3.visible=false;scene.add(o3);const t0=performance.now()+delay*1000,a0=m.opacity;
+  const step=()=>{const k=(performance.now()-t0)/1000/dur;if(k>=1||S!=='fight'){scene.remove(o3);geo.dispose();m.dispose();return}
+   if(k>=0){o3.visible=true;m.opacity=a0*Math.min(1,(1-k)*4);fn(o3,k)}requestAnimationFrame(step)};requestAnimationFrame(step)};
+ const ring=(p,c,R,delay=0,dur=.5)=>add(new T.RingGeometry(.85,1,48),mat(c),delay,dur,(m,k)=>{m.rotation.x=-Math.PI/2;m.position.set(p.x,.06,p.z);m.scale.setScalar(.2+R*Math.sqrt(k))});
+ const ball=(p,c,R,delay=0,dur=.45,h=1)=>add(new T.SphereGeometry(1,20,14),mat(c,.6),delay,dur,(m,k)=>{m.position.set(p.x,h,p.z);m.scale.setScalar(.15+R*Math.sqrt(k))});
+ const arc=(c,R,y,tilt,delay,dur=.22,span=3.6)=>add(new T.RingGeometry(R*.6,R,40,1,0,span),mat(c,.85),delay,dur,(m,k)=>{m.position.set(e.x+dir.x*.4,(e.y||0)+y,(W3?(e.z||0):0)+dir.z*.4);m.rotation.set(-Math.PI/2+tilt,0,Math.atan2(-dir.z,dir.x)-span/2+(k-.5)*2,'XYZ')});
+ const shot=(geo,c,delay,dur,h=1.1)=>add(geo,mat(c,.95),delay,dur,(m,k)=>{m.position.set(from.x+(to.x-from.x)*k,h,from.z+(to.z-from.z)*k);m.rotation.y=Math.atan2(-dir.z,dir.x)});
+ const arrowGeo=()=>new T.BoxGeometry(1.1,.05,.05);
+ const sparks=(p,c,n,R,delay,dur,rise=1.6)=>{for(let i=0;i<n;i++){const a=i*2.4,r=R*(.3+(i%5)/6);add(new T.OctahedronGeometry(.07),mat(c),delay+(i%4)*.05,dur,(m,k)=>m.position.set(p.x+Math.cos(a+k*2)*r,.2+rise*k+(i%3)*.2,p.z+Math.sin(a+k*2)*r))}};
+ const all={
+  heavy_slash:()=>{arc(0xbfe8ff,3,1.1,.25,.4,.3);ring(to,0xffd9a0,2.2,.44);sparks(to,0xfff0c0,10,.8,.44,.45,1)},
+  mana_slash:()=>{shot(new T.TorusGeometry(.9,.12,8,28,Math.PI).rotateZ(-Math.PI/2),0x58c8ff,.34,.4);sparks(from,0x58c8ff,8,.5,0,.35)},
+  blade_flurry:()=>[0,1,2,3,4].forEach(i=>arc(0xdff4ff,1.9,.7+(i%3)*.35,[.5,-.6,0,.9,-.3][i],.08+i*.12,.16,2.4)),
+  whirlwind:()=>{[0,1,2,3,4].forEach(i=>add(new T.TorusGeometry(1.6+i%2*.5,.05,6,40,4.4),mat(0xcfeaff),.2+i*.12,.7,(m,k)=>{m.position.set(e.x,(e.y||0)+.4+i*.25,W3?(e.z||0):0);m.rotation.set(Math.PI/2,0,k*14+i)}));ring(from,0xcfeaff,3.2,.3,.9)},
+  rush:()=>[0,1,2].forEach(i=>ring(from.clone().addScaledVector(dir,i*1.2),0x9fd0ff,1,i*.06,.35)),
+  parry:()=>{ball(from.clone().addScaledVector(dir,.7),0xffe9a8,.7,0,.3,1.2);sparks(from.clone().addScaledVector(dir,.7),0xffe9a8,8,.4,0,.35,.6)},
+  dagger_flurry:()=>[0,1,2,3,4,5,6,7].forEach(i=>arc(0xc9d8ff,1.3,.8+(i%3)*.25,i%2?.7:-.7,i*.13,.13,2)),
+  backstab:()=>{ball(from,0x6a4cff,1,0,.35);arc(0xff6a8a,1.5,1,.6,.3)},
+  dagger_throw:()=>[0,.3].forEach(d=>shot(new T.OctahedronGeometry(.22).scale(2,.4,.4),0xdfe8ff,.26+d,.3)),
+  evasive_step:()=>[0,1,2].forEach(i=>ball(from,0x8a7bff,.7,i*.12,.3)),
+  bleeding_edge:()=>{ring(from,0xe0334a,1.6,0,.8);sparks(from,0xe0334a,14,.7,.1,.9)},
+  blink:()=>{ball(from,0x7a5cff,1.2,0,.4);sparks(from,0xa78bfa,14,.8,0,.6)},
+  stealth:()=>{sparks(from,0x6d6aa8,20,.9,0,.9);ring(from,0x6d6aa8,1.8)},
+  piercing_arrow:()=>{shot(new T.BoxGeometry(2.4,.09,.09),0xfff3b0,.54,.22);ring(to,0xfff3b0,1.3,.74)},
+  rapid_shot:()=>{ring(from,0xffe08a,1.5,0,.6);sparks(from,0xffe08a,12,.6,0,.8)},
+  charged_shot:()=>{ball(from.clone().addScaledVector(dir,.8),0xffd25a,.55,0,.9,1.25);shot(new T.SphereGeometry(.28,14,10).scale(3,1,1),0xffd25a,.96,.25,1.25);ball(to,0xffd25a,1.6,1.2)},
+  snipe:()=>{add(new T.TorusGeometry(1,.04,6,32),mat(0xff4d5e),0,1,(m,k)=>{m.position.set(o.x,(o.y||0)+1.2,W3?(o.z||0):0);m.scale.setScalar(1.2-k);m.rotation.y=Math.atan2(-dir.z,dir.x)+Math.PI/2});shot(arrowGeo(),0xffffff,1.04,.14)},
+  rain_of_arrows:()=>{const c=to.clone();add(new T.RingGeometry(2.1,2.3,48),mat(0xffb04d),.3,2.2,m=>{m.rotation.x=-Math.PI/2;m.position.set(c.x,.05,c.z)});for(let i=0;i<28;i++){const a=i*2.4,r=2*Math.sqrt((i+.5)/28);add(new T.BoxGeometry(.05,1,.05),mat(0xffe6b0),.66+i*.065,.28,(m,k)=>m.position.set(c.x+Math.cos(a)*r,7-6.5*k,c.z+Math.sin(a)*r))}},
+  arcane_burst:()=>{ball(from,0xb48cff,.6,0,.5,2.2);ball(to,0xb48cff,3,.7,.6);[0,1,2].forEach(i=>ring(to,0xd2b8ff,3.5,.7+i*.12,.6))},
+  meteor_fall:()=>{const c=to.clone();add(new T.RingGeometry(2.6,2.9,48),mat(0xff5a2a),0,6,(m,k)=>{m.rotation.x=-Math.PI/2;m.position.set(c.x,.05,c.z);m.scale.setScalar(1+Math.sin(k*60)*.05)});
+    add(new T.IcosahedronGeometry(1.1,1),mat(0xff7a2a,1,{blending:T.NormalBlending}),2,4,(m,k)=>{m.position.set(c.x-6*(1-k),1+13*(1-k*k),c.z);m.rotation.set(k*5,k*7,0);m.scale.setScalar(.6+k)});
+    ball(c,0xff8a3d,4.5,6,.8,.5);[0,1,2].forEach(i=>ring(c,0xffb04d,6,6+i*.1,.8));sparks(c,0xffa040,30,2.2,6,1.1,3)},
+  mana_shield:()=>add(new T.IcosahedronGeometry(1.35,2),mat(0x4db8ff,.35,{wireframe:true}),.35,8,(m,k)=>{m.position.set(e.x,(e.y||0)+1,W3?(e.z||0):0);m.rotation.y=k*12}),
+  blind:()=>{ball(from,0xffffff,6,.32,.5);ring(from,0xffffff,6,.32);const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#fff;pointer-events:none;z-index:60;opacity:'+(e===P?.45:.85)+';transition:opacity 1s';setTimeout(()=>{document.body.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.style.opacity=0));setTimeout(()=>d.remove(),1200)},320)},
+  mana_bind:()=>[0,1,2].forEach(i=>add(new T.TorusGeometry(.75,.07,8,36),mat(0xc58cff),.45+i*.1,5,(m,k)=>{m.position.set(o.x,(o.y||0)+Math.min(1,k*14)*(.35+i*.5),W3?(o.z||0):0);m.rotation.set(Math.PI/2+Math.sin(k*30+i)*.15,0,k*10)})),
+  mana_prison:()=>{ring(to,0x7fd4ff,2.4,.4);sparks(to,0x7fd4ff,16,1.6,.5,.8,2.4)},
+  elemental_roulette:()=>{[0xff7a3d,0x8fe3ff,0xffe14d,0xc9925b,0x8dffb0].forEach((c,i)=>{add(new T.SphereGeometry(.16,10,8),mat(c),0,.7,(m,k)=>{const a=i*1.26+k*9;m.position.set(e.x+Math.cos(a),2.1,(W3?(e.z||0):0)+Math.sin(a))});ring(to,c,3,.85+i*.06,.5)});ball(to,0xffffff,1.6,.85)},
+  arcane_blessing:()=>{ring(from,0xffd766,5,.5,.9);ring(from,0x5cc8ff,4,.65,.9);sparks(from,0xffd766,24,1.3,.5,1.4,2.4)}
+ };
+ try{if(all[id])all[id]()}catch(x){console.warn('field fx',id,x)}}
+function skillStart(id,e=P){fieldFx(id,e);const a=SKA[id];if(!a||!e)return;e.anim={a,t:0};if(a.spin){e.loopT=e.loopD=a.dur;e.loopN=1;e.loopSpin=1}}
+let SKV;
+function skillPose(r,e,dt){const an=e.anim,a=an.a;an.t+=dt;if(an.t>=a.dur||e.dead){e.anim=null;return}
+ if(!SKV)SKV={p:new T.Vector3(),c:new T.Vector3(),u:new T.Vector3(0,1,0),f:new T.Vector3(),s:new T.Vector3(),q:new T.Quaternion(),w:new T.Quaternion(),d:new T.Quaternion()};
+ const V=SKV,B=r.skb||(r.skb={}),get=n=>B[n]||(B[n]=r.g.getObjectByName(n)),at=(n,o)=>get(n).getWorldPosition(o);
+ if(!get('upperarm_r')||!get('ball_l'))return;
+ let i=0;while(i<a.k.length-2&&an.t>a.k[i+1][0])i++;const p=a.k[i],n=a.k[i+1],x=Math.min(1,(an.t-p[0])/(n[0]-p[0])),m=x*x*(3-2*x),L=j=>p[j]+(n[j]-p[j])*m;
+ const w=Math.min(1,an.t/.07,(a.dur-an.t)/.14);
+ r.g.updateMatrixWorld(true);
+ at('ball_l',V.f).sub(at('foot_l',V.p)).setY(0).normalize();V.s.crossVectors(V.f,V.u).normalize();
+ if(at('upperarm_r',V.p).sub(at('upperarm_l',V.c)).dot(V.s)<0)V.s.negate();
+ const spin=(o,q)=>{o.parent.getWorldQuaternion(V.w);o.quaternion.premultiply(V.d.copy(V.w).invert().multiply(q).multiply(V.w));o.updateMatrixWorld(true)};
+ const sign=Math.sign(V.p.crossVectors(V.s,V.f).y)||1,turn=deg=>V.q.setFromAxisAngle(V.u,deg*sign*Math.PI/180*w);
+ spin(get('pelvis'),turn(L(1)));
+ for(const b of['spine_01','spine_02','spine_03']){spin(get(b),turn((L(2)-L(1))/3));const ax=V.p.crossVectors(V.u,V.f).normalize();spin(get(b),V.q.setFromAxisAngle(ax,L(3)/3*Math.PI/180*w))}
+ spin(get('head'),turn(-L(2)*.7));
+ const dir=j=>new T.Vector3().addScaledVector(V.s,p[j][0]+(n[j][0]-p[j][0])*m).addScaledVector(V.u,p[j][1]+(n[j][1]-p[j][1])*m).addScaledVector(V.f,p[j][2]+(n[j][2]-p[j][2])*m).normalize();
+ const aim=(bn,cn,to,k)=>{const d=at(cn,V.c).sub(at(bn,V.p)).normalize();spin(get(bn),V.q.identity().slerp(new T.Quaternion().setFromUnitVectors(d,to),k))};
+ spin(get('clavicle_r'),turn(Math.max(-22,Math.min(22,-L(2)*.45))));
+ aim('upperarm_r','lowerarm_r',dir(4),w);aim('lowerarm_r','hand_r',dir(5),w);
+ if(p[6]){aim('upperarm_l','lowerarm_l',dir(6),w);aim('lowerarm_l','hand_l',dir(7),w)}
+ else if(!a.spin){const h=at('hand_r',new T.Vector3()),grip=h.clone().addScaledVector(V.u,-.06);
+  aim('upperarm_l','lowerarm_l',grip.clone().sub(at('upperarm_l',V.p)).normalize().addScaledVector(V.u,-.6).addScaledVector(V.s,-.35).normalize(),w*.85);
+  aim('lowerarm_l','hand_l',grip.sub(at('lowerarm_l',V.p)).normalize(),w*.85)}}
 function qsStrike(d){const f=d.fx,dir=E.x>=P.x?1:-1;P.face=dir;
  const go=(delay)=>{for(let i=0;i<f.hits;i++)QS.fx.push({t:delay+i*.12,fn:()=>{if(f.stat==='matk'||f.ranged||D1(E,P)<P.reach+1.1||f.delay)qsHit(f);else pop(P,'MISS','#aab')}})};
  if(f.delay){const x=E.x,zz=E.z||0,r=new T.Mesh(new T.RingGeometry(.9,1.1,28),new T.MeshBasicMaterial({color:0xffb04d,transparent:true,opacity:.6,side:2}));r.rotation.x=-Math.PI/2;r.position.set(x,.06,zz);scene.add(r);
@@ -1894,7 +1991,7 @@ function castD(d,el){
  if((QS.cd[d.id]||0)>0){nope(el);return}
  P.atk=0;P.hit=false;
  if(W3&&!LOCK){const n=nearest();if(n){setE(n);if(D1(n,P)<SET.range+4){P.ang=Math.atan2(n.z-P.z,n.x-P.x);sync3(P)}}}
- let f=d.fx;const x0=P.x;
+ let f=d.fx;const x0=P.x;skillStart(d.id);
  if(f.kind==='stealth'&&P.stealth){P.stealth=false;QS.cd[d.id]=d.cd;pop(P,'VISIBLE','#c9b6ff');return}
  if(P.mp<(d.mp||0)){toast('Not enough MP');return}P.mp-=d.mp||0;
  if(f.kind==='charge'){if(!P.chAt){P.chAt=performance.now();pop(P,'CHARGING: TAP AGAIN','#ffe08a');return}
@@ -1985,7 +2082,7 @@ function pvpMsg(m){if(!PVP)return;
  else if(m.t==='foe')pvpPush(m.s);
  else if(m.t==='pg'){const r=Math.max(0,(performance.now()/1000-m.c)*1000);PVP.ping=PVP.ping?PVP.ping+(r-PVP.ping)*.3:r;pvpBadge()}
  else if(m.t==='dmg')pvpDmg(m);
- else if(m.t==='cast'){if(!m.you)pvpCastFx(E,m.kind,{dur:m.dur,pct:m.pct},m.name,false)}
+ else if(m.t==='cast'){if(!m.you)skillStart(m.id,E),pvpCastFx(E,m.kind,{dur:m.dur,pct:m.pct},m.name,false)}
  else if(m.t==='castno'){const d=QS.slots[m.i];if(d)QS.cd[d.id]=0;toast('Skill not ready')}
  else if(m.t==='dbf'){if(m.k==='root'){P.stun=Math.max(P.stun,m.dur);P.atk=0;P.blk=false;pop(P,'ROOTED','#b9f2a8')}else if(m.k==='cage'){cageAdd(P,m.x,m.z,Infinity);pop(P,'IMPRISONED','#7fd4ff')}else if(m.k==='free'){(P.cages||[]).forEach(c=>c.hp=0)}else if(m.k==='slow'){P.slT=m.dur;P.slP=m.pct;pop(P,'SLOWED','#9fd0ff')}else if(m.k==='weak')pop(P,'WEAKENED','#c8b6ff');else if(m.k==='mark')pop(P,'MARKED','#ffb0b0')}
  else if(m.t==='hp'){const up=m.hp.me-P.hp;if(up>=Math.max(3,P.max*.02))fxNum(P,Math.round(up),'heal');P.hp=m.hp.me;E.hp=m.hp.foe}
@@ -2033,7 +2130,7 @@ const DUEL_DMG=['strike','wave','intent','rush','whirl','rise','rain','draw','or
 function pvpCast(i){const d=QS.slots[i];if(!d||!PVP||PVP.phase!=='fight'||S!=='fight'||P.dead||E.dead)return;
  if(PVP.ok&&PVP.ok[i]===false){toast('Not available in duels');return}
  if((QS.cd[d.id]||0)>0||P.stun>0)return;
- if(d.kind==='stealth'&&P.stealth){P.stealth=false;QS.cd[d.id]=d.cd;pvpSend({t:'cast',i});return}
+ if(d.kind==='stealth'&&P.stealth){P.stealth=false;QS.cd[d.id]=d.cd;skillStart(d.id);pvpSend({t:'cast',i});return}
  if(P.mp<(d.mp||0)){toast('Not enough MP');return}
  if(d.kind!=='charge')P.mp-=d.mp||0;if(d.kind==='stealth'){P.stealth=true;pvpSend({t:'cast',i});return}
  if(d.kind==='charge'){if(!P.chAt){P.chAt=1;pvpSend({t:'cast',i});toast('Charging: tap again to fire');return}P.chAt=0}
