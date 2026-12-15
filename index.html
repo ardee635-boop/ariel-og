@@ -485,7 +485,18 @@ body.sh #sheet{transform:none}
 .sn .sbody{padding:10px 12px;border-radius:12px;background:rgba(10,20,32,.7);border:1px solid rgba(143,227,255,.12)}
 .sn.owned .sbody{border-color:color-mix(in srgb,var(--rc) 45%,transparent)}
 .sn{padding-bottom:12px;animation:ascIn .45s both}
-</style></head>
+</style><style>
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px}.qa button{background:linear-gradient(160deg,#1b2a4a,#0e1526);color:#e8f4ff;border:1px solid #33527d;border-radius:14px;padding:12px 4px;font-weight:600}.qa i{display:block;font-size:26px;font-style:normal}
+#v-char{padding:12px;color:#e8f4ff}.chead,.csec{background:#111a2e;border:1px solid #2b4269;border-radius:14px;padding:12px;margin-bottom:10px}.chead h1{margin:0}.cbar{position:relative;background:#080c17;border-radius:8px;overflow:hidden;margin:6px 0;height:20px}.cbar b{position:absolute;inset:0 auto 0 0;opacity:.75}.cbar span{position:relative;z-index:1;display:block;font-size:12px;line-height:20px;padding-left:8px}
+.csec summary{font-weight:700;color:#ffd98a;cursor:pointer}.cstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.cstats div{background:#0a1020;border-radius:8px;padding:6px;font-weight:700}.cstats small,.citem small{display:block;font-weight:400;opacity:.7;text-transform:capitalize}
+.citem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #22304f}#v-char button{background:#24406b;color:#fff;border:0;border-radius:8px;padding:8px 12px}.cbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* Ascension theme: the frost sanctum (night sky, aurora, gold-edged ice) */
+#v-asc{background:radial-gradient(120% 50% at 50% 0,#1d4f66 0,transparent 60%),radial-gradient(80% 40% at 90% 30%,#3a2a6e 0,transparent 70%),#070b16!important;min-height:100%;font-family:Georgia,'Times New Roman',serif}
+#v-asc .lb-page-head h1,#v-asc .ahero h1{color:#f4d58d!important;letter-spacing:.12em;text-shadow:0 0 18px #f4d58d55}
+#v-asc .ahero,#v-asc .pts,#v-asc .atile,#v-asc #ascSub>*:not(:first-child){background:linear-gradient(165deg,#14243fee,#0a1122ee)!important;border:1px solid #c9a45c88!important;border-radius:6px 18px!important;box-shadow:inset 0 0 24px #7fd4ff14,0 6px 18px #0008!important;color:#e9f4ff!important}
+#v-asc .ahub{display:grid!important;grid-template-columns:1fr 1fr;gap:12px}#v-asc .ahub[hidden]{display:none!important}#v-asc .atile{flex-direction:column;text-align:center;align-items:center;padding:18px 8px!important}#v-asc .atile svg{color:#f4d58d;width:34px;height:34px}
+</style>
+</head>
 <body>
 <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
 <div id="toast"></div>
@@ -555,7 +566,8 @@ body.sh #sheet{transform:none}
  </div>
 
  <div class="view show" id="v-home">
-  <section class="hero2">
+  <div class="qa" id="quickGrid"><button type="button" data-q="char"><i>🧝</i>Character</button><button type="button" data-q="inv"><i>🎒</i>Bag</button><button type="button" data-q="asc"><i>✨</i>Ascension</button><button type="button" data-q="shop"><i>🏪</i>Shop</button><button type="button" data-q="map"><i>🗺️</i>Map</button><button type="button" data-q="friends"><i>👥</i>Friends</button></div>
+   <section class="hero2">
    <div class="emblem2" id="pcard">
     <svg viewBox="0 0 150 150" fill="none" stroke="#8FE3FF" stroke-linecap="round">
      <circle class="r1" cx="75" cy="75" r="72" stroke-width="1" stroke-dasharray="2 7" opacity=".7"/>
@@ -674,7 +686,8 @@ body.sh #sheet{transform:none}
   <div id="stBody"></div>
  </div>
 
- <div class="view" id="v-asc">
+ <div class="view" id="v-char"></div>
+  <div class="view" id="v-asc">
   <div class="lb-page-head"><h1>ASCENSION</h1><p>Your class, your path, your power</p></div>
   <section class="ahero" id="ascHero">
    <div class="rune" aria-hidden="true">
@@ -728,7 +741,8 @@ body.sh #sheet{transform:none}
 <aside id="drawer" aria-label="Menu">
  <div class="dh"><div class="avatar-frame"><div class="swirl"></div></div><div><b id="dn">Korii</b><span id="dlv">Level 12 Adventurer</span></div></div>
  <button class="di" id="editBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.7-4.200 4-6 8-6s7.300 1.800 8 6"/></svg>Profile</button>
- <button class="di" id="statsBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+ <button class="di" id="charBtn" type="button"><span style="width:20px;text-align:center">🧝</span>Character</button>
+  <button class="di" id="statsBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
  <button class="di" id="ascBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l3 6 6 1-4.500 4.500L18 21l-6-3-6 3 1.500-6.500L3 10l6-1z"/></svg>Ascension</button>
  <button class="di" id="invBtn" type="button"><span style="width:20px;text-align:center">🎒</span>Inventory</button>
  <button class="di" id="bestBtn" type="button"><span style="width:20px;text-align:center">📖</span>Bestiary</button>
@@ -1322,6 +1336,29 @@ async function psMine(P,S){
 window.pshopOpen=()=>ps('browse');
 $('pshopBtn').onclick=()=>{drawer(false);tab('pshop');ps('browse')};
 $('wepBtn').onclick=()=>{drawer(false);tab('weapons');wep()};
+/* ---- Character page: everything about your character in one place ---- */
+async function charPage(){const B=$('v-char');B.innerHTML='<p class="note">Loading…</p>';
+ const [me,inv]=await Promise.all([api('/api/niflheim/me'),api('/api/niflheim/inventory')]);const p=me.ok&&me.j.player;
+ if(!p){B.innerHTML='<p class="note">Your character could not be loaded.</p>';return}
+ const j=inv.ok?inv.j:{items:[],equipped:{}},eq=Object.entries(j.equipped||{}).filter(x=>x[1]),n=v=>esc(String(v??0));
+ const bar=(l,v,m,c)=>`<div class="cbar"><span>${l} ${n(v)}/${n(m)}</span><b style="width:${Math.min(100,100*v/(m||1))}%;background:${c}"></b></div>`;
+ const grid=o=>`<div class="cstats">${Object.entries(o||{}).filter(x=>typeof x[1]!=='object').map(([k,v])=>`<div><small>${esc(k.replace(/_/g,' '))}</small>${n(v)}</div>`).join('')}</div>`;
+ const item=x=>`<div class="citem"><div><b>${esc(x.name)}</b> ×${x.qty}<small>${esc(x.desc||'')}</small></div>${x.group==='equipment'?`<button data-eq="${esc(x.name)}">Equip</button>`:x.usable?`<button data-use="${esc(x.name)}">Use</button>`:''}</div>`;
+ const sec=(t,h)=>`<details class="csec" open><summary>${t}</summary>${h}</details>`;
+ B.innerHTML=`<div class="chead"><h1>${esc(p.name||'Adventurer')}</h1><p>Level ${n(p.level)} · ${esc(p.class||'No class yet')} · ${esc(p.location||'')}</p>${bar('HP',p.hp,p.max_hp,'#e0485a')}${bar('MP',p.mp,p.max_mp,'#4aa8ff')}${bar('XP',p.xp,p.xp_needed,'#d9b45a')}<p>🪙 ${n(p.coins)} coins · ${n(p.kills)} kills</p></div>`
+ +sec('Equipped',eq.length?eq.map(([s,v])=>`<div class="citem"><div><small>${esc(s)}</small><b>${esc(typeof v==='object'?v.name:v)}</b></div><button data-un="${esc(s)}">Remove</button></div>`).join(''):'<p class="note">Nothing equipped.</p>')
+ +sec('Stats',grid(Object.assign({damage:p.damage},p.attributes,p.secondary)))
+ +sec('Points and skills',grid({attribute_points:p.ap,class_points:p.cp,skill_points:p.sp,skills_learned:p.skills_count})+'<div class="cbtns"><button data-go="stats">Spend stat points</button><button data-go="skills">Skills</button><button data-go="classes">Classes</button></div>')
+ +sec('Gear in your bag',j.items.filter(x=>x.group==='equipment').map(item).join('')||'<p class="note">No spare gear.</p>')
+ +sec('Items',j.items.filter(x=>x.group!=='equipment').map(item).join('')||'<p class="note">No items.</p>');
+ const act=async(u,body)=>{const r=await jpost(u,body);toast(r.ok&&!r.j.error?(r.j.message||'Done'):(r.j.error||'That did not work'));await refreshMe();charPage()};
+ B.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>act('/api/niflheim/equip',{name:b.dataset.eq}));
+ B.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>act('/api/niflheim/equip',{slot:b.dataset.un}));
+ B.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>act('/api/niflheim/inventory/use',{name:b.dataset.use}));
+ B.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='stats'?statsOpen():ascOpen(b.dataset.go))}
+const openChar=()=>{tab('char');charPage()};
+$('charBtn').onclick=()=>{drawer(false);openChar()};
+document.querySelectorAll('#quickGrid button').forEach(b=>b.onclick=()=>{const q=b.dataset.q;if(q==='char')openChar();else if(q==='asc')ascOpen();else if(q==='inv')$('invBtn').click();else{const t=document.querySelector('[data-tab="'+q+'"]');t&&t.click()}});
 $('invBtn').onclick=()=>{drawer(false);tab('inv');inv()};
 $('bestBtn').onclick=()=>{drawer(false);tab('bestiary');best()};
 $('goMap').onclick=()=>tab('map');
