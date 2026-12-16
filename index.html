@@ -1512,3 +1512,4 @@ ascLoad=async function(){
 };
 </script>
 </body></html>
+<script>{const G=document.getElementById('quickGrid');for(const[q,l,i]of[['skills','Skills','⚔️'],['codex','Codex','📖']])G.insertAdjacentHTML('beforeend',`<button type="button" data-q="${q}"><i>${i}</i>${l}</button>`);for(const[q,p]of[['asc','ascension'],['char','character'],['skills','skills'],['codex','codex']])G.querySelector('[data-q='+q+']')?.addEventListener('click',e=>{e.stopImmediatePropagation();location.href=p+'.html'},true)}</script>
