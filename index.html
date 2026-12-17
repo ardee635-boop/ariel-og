@@ -1512,4 +1512,95 @@ ascLoad=async function(){
 };
 </script>
 </body></html>
-<script>{const G=document.getElementById('quickGrid');for(const[q,l,i]of[['skills','Skills','⚔️'],['codex','Codex','📖']])G.insertAdjacentHTML('beforeend',`<button type="button" data-q="${q}"><i>${i}</i>${l}</button>`);for(const[q,p]of[['asc','ascension'],['char','character'],['skills','skills'],['codex','codex']])G.querySelector('[data-q='+q+']')?.addEventListener('click',e=>{e.stopImmediatePropagation();location.href=p+'.html'},true)}</script>
+<style>#v-char.show>:not(#nx):not(.lb-page-head),#v-asc.show:not(.nx-old)>:not(#nx):not(.lb-page-head),#v-skills.show>:not(#nx):not(.lb-page-head){display:none!important}
+#v-asc{background:none!important}#nx-sub{display:flex;border-bottom:1px solid rgba(143,227,255,.15);margin:12px 0}
+#nx-sub button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:11px 0;font:600 10px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase}#nx-sub button.on{color:var(--ice);border-color:var(--ice)}
+#nx button:not(#nx-sub button){background:rgba(143,227,255,.07);border:1px solid rgba(143,227,255,.3);border-radius:8px;color:#eaf4ff;padding:8px 12px;font:600 11px Inter,sans-serif}#nx button.on:not(#nx-sub button){border-color:var(--ice);color:var(--ice)}#nx button:disabled{opacity:.4}
+#nx .stats-rect{margin:10px 0;padding:14px}#nx .stat-line{display:flex;justify-content:space-between;align-items:center;gap:10px}#nx small{display:block;color:var(--muted);line-height:1.5}
+#nx .g{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:14px 0}#nx .nx-two{display:grid;grid-template-columns:1fr 1fr;text-align:center}#nx b{font-family:Cinzel,serif}
+#nx .bar{display:grid;grid-template-columns:26px 1fr 70px;gap:8px;align-items:center;font-size:11px;margin:8px 0}#nx .bar i,#nx .bar u{display:block;height:6px;border-radius:4px}#nx .bar i{background:#ffffff14}
+#nx .sl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}#nx .sl b{display:block;font-size:18px}#nx .pick,#nx .chips{display:flex;flex-wrap:wrap;gap:8px}#nx .kv{display:flex;justify-content:space-between;padding:5px 0;gap:10px}#nx .pips{display:flex;gap:4px;margin:8px 0}#nx .pips i{flex:1;height:3px;background:#ffffff1c}#nx .pips i.f{background:var(--ice)}
+#nx-m{position:relative}#nx-m.tree{height:60vh}#nx-m svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#nx .n path{fill:#0f2034;stroke:#35506b;stroke-width:2}#nx .n.available path{stroke:#8fe3ff}#nx .n.owned path{fill:#a8dcec}#nx .n.owned .t{fill:#07101c}#nx-m text{fill:#eaf4ff;text-anchor:middle;font-size:13px}#nx-card{position:absolute;left:0;right:0;bottom:0;background:#0b1828;border:1px solid #35506b;border-radius:12px;padding:10px}</style>
+<script>(()=>{const R=document.createElement('div');R.id='nx';R.innerHTML='<div id="nx-sub"></div><div id="nx-m"></div>';let at='';
+const API='https://ariel-bot-38kh.onrender.com/api/niflheim',$=i=>document.getElementById(i);
+const E=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),N=s=>E(String(s).replace(/_/g,' '));
+let pick=0,cur=decodeURIComponent(location.hash.slice(1))||'Tree',cat='',view=null,D;
+async function api(p,b){const r=await fetch(API+p,b&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Request failed');return j}
+async function act(p,b){if(/classes\/(choose|unlock)/.test(p)&&!confirm('Walk this path?'))return;try{const j=await api(p,b);if(j.message)alert(j.message);await show()}catch(e){alert(e.message)}}
+const row=(t,s,btn='')=>`<div class="stat-line"><div>${t}<small>${s}</small></div>${btn}</div>`;
+const B=(label,p,b,off)=>`<button ${off?'disabled':''} data-p="${p}" data-b="${E(JSON.stringify(b))}">${label}</button>`;
+async function show(){
+ const G={char:['Character','Mine','Bag','Stats','Profile'],asc:['Tree','Classes','Library'],skills:['Skills']},L={Character:'Loadout',Mine:'Skills',Tree:'Class tree'};
+ $('nx-sub').innerHTML=G[at].length>1?G[at].map(t=>`<button class="${t==cur?'on':''}" data-t="${t}">${L[t]||t}</button>`).join(''):'';
+
+ const m=$('nx-m');document.getElementById('v-asc').classList.toggle('nx-old',cur=='Library');m.className=cur=='Tree'?'tree':'';if(cur=='Library'){m.className='';m.innerHTML='';return}
+ try{
+  if(cur=='Tree'){D=await api('/ascension');tree()}
+  if(['Character','Bag','Stats'].includes(cur)){const[a,inv,sl]=await Promise.all([api('/me'),api('/inventory'),api('/arena/slots')]),p=a.player,eq=inv.equipped||{};
+   const bar=(l,v,max,c)=>`<div class="bar"><span>${l}</span><i><u style="width:${max?Math.min(100,v/max*100):0}%;background:${c}"></u></i><span>${v}/${max}</span></div>`;
+   const top=`<section class="stats-rect"><b>${E(p.name)}</b><small>Level ${p.level} ${N(p.class||'wanderer')}, ${E(p.location)}</small>${bar('HP',p.hp,p.max_hp,'#e0667a')}${bar('MP',p.mp,p.max_mp,'#4aa8ff')}<small>${p.coins} coins</small></section>`;
+   const sec=(t,h)=>`<div class="sec2"><span>◆</span>${t}<span>◆</span></div>${h}`,item=(n,s,b)=>row(E(n),E(s),b);
+   const grid=o=>'<div class="g">'+Object.entries(o).filter(x=>x[1]!=null&&typeof x[1]!='object').map(([k,v])=>`<div><small>${N(k)}</small>${E(v)}</div>`).join('')+'</div>';
+   let h='';
+   if(cur=='Character')h=sec('Equipped',['weapon','armour','accessory'].map(s=>item(eq[s]?String(eq[s]).replace(/_/g,' '):'Empty slot',s,eq[s]?B('Unequip','/equip',{slot:s}):'')).join(''))
+    +sec('Arena skill order','<small>Tap a slot, then pick its skill.</small><div class="sl">'+sl.slots.map((k,i)=>`<button data-s="${i}" class="${i==pick?'on':''}"><b>${i+1}</b>${k?E(k.name):'Empty'}</button>`).join('')+'</div><div class="pick">'+sl.usable.map(k=>B(E(k.name),'/arena/slots',{slot:pick+1,skill:k.id})).join('')+B('Clear slot','/arena/slots',{slot:pick+1,skill:'clear'})+'</div>');
+   if(cur=='Bag')h=[['equipment','Gear'],['consumables','Consumables'],['other','Materials']].map(([g,t])=>sec(t,inv.items.filter(i=>i.group==g).map(i=>item(`${i.name} ×${i.qty}`,i.desc,g=='equipment'?B('Equip','/equip',{name:i.name}):i.usable?B('Use','/inventory/use',{name:i.name}):'')).join('')||'<small>Nothing here yet.</small>')).join('');
+   if(cur=='Stats')h=sec('Attributes',grid(p.attributes||{}))+sec('Combat',grid({damage:p.damage,...p.secondary}))+sec('Record',grid({xp:p.xp,kills:p.kills,skills:p.skills_count,attribute_points:p.ap,class_points:p.cp,skill_points:p.sp}));
+   m.innerHTML=top+h}
+  if(['Mine','Profile'].includes(cur)){const d=await api('/sheet');
+   const pretty=v=>v===true?'Yes':v===false?'No':Array.isArray(v)?v.map(pretty).join(', '):v&&typeof v=='object'?Object.entries(v).map(([k,x])=>`<div class="kv"><span>${N(k)}</span><span>${pretty(x)}</span></div>`).join(''):N(v);
+   const box=(t,v)=>`<div class="sec2"><span>◆</span>${t}<span>◆</span></div><section class="stats-rect">${v!=null&&(typeof v!='object'||Object.keys(v).length)?pretty(v):'<small>None yet.</small>'}</section>`;
+   const skill=k=>row(`${E(k.icon)} ${E(k.name)}`,`${E(k.rank_name)}, level ${k.level} of ${k.max_level}. ${E(k.effect||k.description)}`);
+   const list=(t,f)=>`<div class="sec2"><span>◆</span>${t}<span>◆</span></div>`+(d.skills.filter(f).map(skill).join('')||'<small>None yet.</small>');
+   if(cur=='Mine')m.innerHTML=list('Active skills',k=>k.type!='passive')+list('Passive skills',k=>k.type=='passive')+box('Weapon passives',d.passives);
+   else{const{avatar,attributes,secondary,...p}=d.profile;m.innerHTML=box('Profile',p)+box('Attributes',attributes)+box('Secondary stats',secondary)+Object.entries(d.records).map(([k,v])=>box(N(k),v)).join('')}}
+  if(cur=='Skills'){const s=await api('/skills'+(cat?'?category='+encodeURIComponent(cat):''));
+   const card=k=>`<section class="stats-rect"><b>${E(k.icon)} ${E(k.name)}</b><small><span style="color:${E(k.rank_color)}">${E(k.rank_name)}</span>, level ${k.level} of ${k.max_level}</small><div class="pips">${Array.from({length:k.max_level},(_,i)=>`<i class="${i<k.level?'f':''}"></i>`).join('')}</div><p>${E(k.description)}</p>${k.blocked_by?`<small>${E(k.blocked_by)}</small>`:''}${k.next_cost!=null?B(`${k.level?'Upgrade':'Unlock'} for ${k.next_cost} SP`,'/skills/buy',{skill:k.id},k.blocked_by||s.sp<k.next_cost):''}</section>`;
+   const list=(t,f)=>{const l=s.skills.filter(f);return l.length?`<div class="sec2"><span>◆</span>${t} (${l.length})<span>◆</span></div>`+l.map(card).join(''):''};
+   m.innerHTML=`<section class="stats-rect nx-two"><div><b>${s.unlocked_count}</b><small>skills unlocked</small></div><div><b>${s.sp}</b><small>SP to spend</small></div></section><div class="chips">${['',...s.categories].map(c=>`<button class="${c==cat?'on':''}" data-c="${E(c)}">${E(c||'All')}</button>`).join('')}</div>`+list('Learned',k=>k.unlocked)+list('Locked',k=>!k.unlocked)}
+  if(cur=='Classes'){const s=(await api('/classes/select')).selection;
+   const card=(c,btn)=>row(E(c.name),E(c.summary)+(c.requirements||[]).map(q=>`<br>${q.met?'✓':'✗'} ${E(q.label)}`).join(''),btn);
+   const go=(l,p,c)=>B(l,'/classes/'+p,{class:c,confirm:true});
+   m.innerHTML='<div class="sec2"><span>◆</span>Your classes<span>◆</span></div>'+((s.levels||[]).map(l=>row(N(l.id),`Level ${l.level}/${l.cap}`,l.active?'Active':go('Switch','switch',l.id))).join('')||`<small>Classes unlock at level ${s.unlock_level}.</small>`)
+    +'<div class="sec2"><span>◆</span>Paths<span>◆</span></div>'+s.cards.map(c=>card(c,s.available?go('Choose','choose',c.id):'')).join('')
+    +'<div class="sec2"><span>◆</span>More classes<span>◆</span></div>'+(s.extra||[]).map(c=>card(c,c.state=='available'?go('Unlock','unlock',c.id):E(c.state))).join('')}
+  const page=(t,s,body)=>`<details class="stat-line" style="display:block"><summary>${E(t)}<small>${E(s)}</small></summary>${body}</details>`;
+  const facts=o=>Object.entries(o).filter(([k,v])=>k!='id'&&k!='name'&&v!=null&&typeof v!='object').map(([k,v])=>`<p><small>${N(k)}</small>${E(v)}</p>`).join('');
+  if(cur=='Bestiary'){const r=await api('/bestiary');m.innerHTML=`<div class="sec2"><span>◆</span>${r.monsters.length} creatures recorded<span>◆</span></div>`+r.monsters.map(x=>page(x.name,[x.race,x.element].filter(Boolean).join(', '),facts(x))).join('')}
+  if(cur=='Weapons'){const r=await api('/weapons');m.innerHTML=r.bases.map(w=>page(w.name||N(w.id),`${w.variants.length} variants`,facts(w)+w.variants.map(v=>row(E(v.name),v.equipped?'Equipped':'')).join(''))).join('')}
+  if(cur=='Lore'){const s=(await api('/classes/select')).selection;m.innerHTML=[...s.cards,...(s.extra||[])].map(c=>page(c.name,c.summary||'',facts(c))).join('')}
+ }catch(e){m.textContent=e.message}
+}
+function tree(){
+ const t=D.tree,m=$('nx-m');
+ if(!t.class){m.innerHTML='<p>You have no class yet. Choose one in the Classes cur.</p>';return}
+ const br=[...new Set(t.nodes.map(n=>n.branch))],pos={};
+ t.nodes.forEach(n=>pos[n.id]=[(br.indexOf(n.branch)-(br.length-1)/2)*115,55+n.tier*80]);
+ view=view||{x:m.clientWidth/2,y:60,k:Math.min(1,m.clientWidth/(br.length*115+10))};
+ m.innerHTML=`<svg id="nx-s"><g id="nx-w">${t.nodes.map(n=>{const[x,y]=pos[n.id],[a,b]=pos[n.requires]||[0,0];return`<path fill="none" stroke-linecap="round" d="M${a} ${b}Q${(a+x)/2-(y-b)*.25} ${(b+y)/2+(x-a)*.25} ${x} ${y}" stroke="${n.state=='owned'?'#ffd27a':'#2c4565'}" stroke-width="${10-n.tier}"/>`}).join('')}
+ ${t.nodes.map((n,i)=>{const[x,y]=pos[n.id];return`<g class="n ${n.state}" data-i="${i}" transform="translate(${x} ${y})"><path d="M0-30L26-15V15L0 30L-26 15V-15Z"/><text class="t" y="6" style="font-size:20px">${'ᚠᚢᚦᚨᚱᚲ'[n.tier-1]}</text>${n.tier==1?`<text y="-40">${E(n.branch)}</text>`:''}</g>`}).join('')}
+ <circle r="42" fill="#123456" stroke="#9fe3ff" stroke-width="3"/><text y="5">${N(t.class)}</text></g></svg><small style="position:relative">${D.profile.cp} class points. Drag to move, pinch to zoom.</small><div id="nx-card" hidden></div>`;
+ const s=$('nx-s'),P=new Map,draw=()=>$('nx-w').setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`);
+ const zoom=(f,cx,cy)=>{const k=Math.min(2.5,Math.max(.3,view.k*f));f=k/view.k;const o=s.getBoundingClientRect(),x=cx-o.left,y=cy-o.top;view={k,x:x-(x-view.x)*f,y:y-(y-view.y)*f}};
+ let moved=0,hit;draw();
+ s.onpointerdown=e=>{if(!P.size)moved=0;hit=e.target.closest('.n');P.set(e.pointerId,e);s.setPointerCapture(e.pointerId)};
+ s.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+  const q=[...P].find(x=>x[0]!=e.pointerId);
+  if(q){const u=q[1],d=v=>Math.hypot(v.clientX-u.clientX,v.clientY-u.clientY);zoom(d(e)/(d(o)||1),u.clientX,u.clientY)}else{view.x+=dx;view.y+=dy}
+  P.set(e.pointerId,e);draw()};
+ s.onpointercancel=e=>P.delete(e.pointerId);
+ s.onpointerup=e=>{P.delete(e.pointerId);if(moved>8)return;const c=$('nx-card');c.hidden=!hit;if(!hit)return;const n=t.nodes[hit.dataset.i];
+  c.innerHTML=row(E(n.name),`${n.cost} CP, level ${n.min_level}. ${Object.entries(n.mods.flat).map(([k,v])=>`+${v} ${N(k)}`)}. ${E(n.state=='owned'?'Owned':n.why||'')}`,n.state=='owned'?'':B('Learn','/classes/buy',{node:n.id},!n.affordable))};
+ s.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:.9,e.clientX,e.clientY);draw()};
+}
+R.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.s!=null){pick=+d.s;show()}else if(d.t){cur=d.t;show()}else if(d.c!=null){cat=d.c;show()}else if(d.p){b.disabled=true;act(d.p,JSON.parse(d.b))}};
+
+const A=document.getElementById("v-asc"),SV=A.cloneNode(false);SV.id='v-skills';SV.classList.remove("show");SV.innerHTML='<div class="lb-page-head"><h1>SKILLS</h1><p>Learn and upgrade</p></div>';A.after(SV);
+const btn=document.getElementById('ascBtn'),sk=btn.cloneNode(true);sk.id='skillsBtn';sk.lastChild.textContent='Skills';btn.after(sk);
+sk.onclick=()=>{btn.click();setTimeout(()=>{A.classList.remove('show');SV.classList.add('show')},0)};
+const views=[['v-char','char'],['v-asc','asc'],['v-skills','skills']];
+const sync=()=>{const h=views.find(v=>document.getElementById(v[0]).classList.contains('show'));if(!h){at='';return}if(h[1]==at)return;at=h[1];const V=document.getElementById(h[0]),H=V.querySelector(':scope>.lb-page-head');H?H.after(R):V.prepend(R);cur={char:'Character',asc:'Tree',skills:'Skills'}[at];view=null;$('nx-m').textContent='Loading…';show()};
+const o=new MutationObserver(sync);views.forEach(v=>o.observe(document.getElementById(v[0]),{attributes:true,attributeFilter:['class']}));sync()})();</script>
+<style>#quickGrid{display:none!important}#goChar{display:block;width:calc(100% - 40px);margin:8px auto 0}</style>
+<script>(()=>{const m=document.getElementById('goMap'),b=m.cloneNode();b.id='goChar';b.textContent='CHARACTER';b.onclick=()=>document.getElementById('charBtn').click();m.after(b)})()</script>
