@@ -1,0 +1,90 @@
+/* ==========================================================================
+   NIFLHEIM THEME — one shared look for every page.
+   Values are measured from the approved Friends screen (852px reference, 2x of 426).
+   Load this LAST in <head>, after the page's own <style>. Needs Alegreya + Cinzel.
+   ========================================================================== */
+:root,
+:root[data-theme="dark"],
+:root:not([data-theme="light"]){
+  --nif-bg:#070d20;
+  --nif-serif:Alegreya,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --nif-brand:Cinzel,Georgia,serif;
+  --nif-line:rgba(100,138,220,.30);
+  --nif-glass:rgba(10,16,34,.62);          /* panels blend with the castle behind them */
+  --nif-row:rgba(44,62,112,.38);            /* the lighter cards inside a panel */
+  --nif-title:#bbd8fc;  --nif-sect:#a1c5f9;
+  --nif-name:#f1f9fd;   --nif-meta:#7c97d5;  --nif-cap:#7991c9;
+  --nif-green:#77e9a7;  --nif-off:#7388b8;   --nif-red:#c4405f;
+  /* legacy variables used by the older pages, remapped to the new palette */
+  --bg:#070d20; --panel:rgba(10,16,34,.62); --panel-2:rgba(44,62,112,.38); --panel2:rgba(44,62,112,.38);
+  --border:rgba(100,138,220,.30); --line:rgba(100,138,220,.30);
+  --ice:#779ef2; --ice-dim:#4b76c9; --frost:#bbd8fc;
+  --text:#e6f1fd; --ink:#e6f1fd; --muted:#7c97d5;
+  --green:#77e9a7; --red:#ff8fa5; --gold:#e8c780; --yellow:#e8c780; --ok:#77e9a7; --hot:#ff8fa5;
+  color-scheme:dark;
+}
+
+/* ---- the castle, full screen, with the reference's light/dark banding ---- */
+html{background:var(--nif-bg)!important}
+body{background:none!important;color:var(--text);font-family:var(--nif-serif);-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+   linear-gradient(180deg,rgba(101,119,175,.30) 0,rgba(101,119,175,.16) 22%,rgba(5,9,22,.40) 36%,rgba(5,9,22,.52) 54%,rgba(5,9,22,.45) 74%,rgba(5,9,22,.03) 88%,transparent 100%),
+   url("https://i.ibb.co/4RgXfQ2s/Niflheim-Background.jpg") center/cover no-repeat,
+   url("niflheim-bg.jpg") center/cover no-repeat,var(--nif-bg)}
+.snow{opacity:.35}.corner{display:none!important}
+
+/* ---- panels: glass with a glowing edge ---- */
+.card,.status,.card-face,.stats-rect,.badge-tile,.atile,.portal,.panel,.pn,.box,.nif .hero,.nif .card{
+  background:var(--nif-glass)!important;border:1px solid var(--nif-line)!important;border-radius:22px!important;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 0 18px rgba(60,100,200,.16),0 8px 26px rgba(1,5,15,.4),inset 0 0 30px rgba(42,95,192,.07)!important}
+.card:before,.card:after,.card-face:before,.card-face:after,.status:before,.status:after{display:none!important}
+.stats-rect,.badge-tile{border-radius:16px!important;background:var(--nif-row)!important}
+.stat-line{border-bottom:1px solid rgba(100,138,220,.16)!important}
+.section-head{border-bottom:1px solid rgba(100,138,220,.2)!important}
+
+/* ---- type ---- */
+h1,h2,h3,.section-head h3,.sec2{font-family:var(--nif-serif)!important;font-weight:500;letter-spacing:.035em!important;color:var(--nif-sect)}
+.sec2{text-transform:uppercase;font-size:14px!important}.sec2 span,.section-head h3 span{color:var(--nif-title)}
+.sec2:before,.sec2:after{background:linear-gradient(90deg,transparent,rgba(110,160,240,.6))!important}
+.auth-title,.wm,.card-footer,.eyebrow{font-family:var(--nif-brand)!important}
+.auth-title,.wm{color:#8db0f2;text-shadow:0 0 14px rgba(74,134,255,.4)}.auth-title span,.wm span{color:var(--nif-title)}
+.stat-line .k,.bar2,.section-head em{color:var(--nif-meta)}
+
+/* ---- buttons / inputs ---- */
+.go,.mini.buy,.mgo,.icon-btn.on{background:linear-gradient(180deg,#2c4c98,#203d83)!important;border:1.5px solid #8ec9ff!important;color:#f0fdfe!important;
+  border-radius:12px!important;font-family:var(--nif-serif)!important;font-weight:500;letter-spacing:.02em;text-transform:none!important;font-size:15.5px;
+  box-shadow:0 0 13px rgba(74,150,255,.55),inset 0 0 8px rgba(110,180,255,.26)!important}
+.go.ghost,.mini,.skip{background:#131a31!important;border:1.5px solid #566896!important;color:#f1fbfe!important;border-radius:12px!important;
+  font-family:var(--nif-serif)!important;letter-spacing:.02em;text-transform:none!important;box-shadow:none!important}
+.mini.no{border-color:#a64a63!important;color:#ff9db1!important}
+input,select,textarea{background:rgba(7,14,32,.78)!important;border:1px solid rgba(100,138,220,.34)!important;border-radius:12px!important;color:var(--text)!important;font-family:var(--nif-serif)!important}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#8ec9ff!important;box-shadow:0 0 0 3px rgba(74,150,255,.22)}
+.toggle{border-radius:12px!important;border-color:var(--nif-line)!important}.toggle button.on{background:rgba(74,130,255,.22)!important;color:var(--nif-title)!important}
+.tab-bar{border-bottom:1px solid rgba(100,138,220,.2)!important}
+.tab-btn{font-family:var(--nif-serif)!important;font-size:15px;letter-spacing:.02em;text-transform:none!important;color:var(--nif-meta)}
+.tab-btn.active{color:#e1f5fc!important;border-bottom-color:#8ec9ff!important}
+
+/* ---- bottom ribbon: flush to the screen edge, rounded top, glowing active mark ---- */
+.ribbon{border:1px solid #26365f!important;border-bottom:0!important;border-radius:30px 30px 0 0!important;background:rgba(14,23,48,.9)!important;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 -8px 30px rgba(0,0,0,.5)!important;padding-top:12px!important}
+.ribbon .item{font-family:var(--nif-serif)!important;font-size:13.5px!important;color:#5d75a9;position:relative;padding-bottom:12px}
+.ribbon .item svg{width:25px!important;height:25px!important}
+.ribbon .item.active{color:#c3effe!important}
+.ribbon .item.active svg{color:#6eaaff;filter:drop-shadow(0 0 7px #4c92ff)!important}
+.ribbon .item.active:before{content:"";position:absolute;top:-13px;left:8%;right:8%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#6aa6ff,transparent);box-shadow:0 0 10px #4c92ff}
+.ribbon .item.active:after{content:"";position:absolute;bottom:0;left:22%;right:22%;height:3px;border-radius:2px;background:#6aa8ff;box-shadow:0 0 10px #4c92ff}
+.ribbon .badge{background:var(--nif-red)!important;color:#fff!important;font-family:var(--nif-serif)}
+
+/* ---- drawer, toast, rows ---- */
+#drawer{background:rgba(8,14,32,.84)!important;border-right:1px solid var(--nif-line)!important;border-radius:0 26px 26px 0;backdrop-filter:blur(14px)}
+.di{font-family:var(--nif-serif)!important;font-size:16px!important;border-bottom:1px solid rgba(100,138,220,.16)!important;text-transform:none!important}
+.di svg{color:#779ef2!important}.di.out2{font-family:var(--nif-serif)!important;border-radius:12px!important}
+.dh{border-bottom:1px solid rgba(100,138,220,.2)!important}
+#toast{background:#1b3a78!important;border:1px solid rgba(110,168,255,.5)!important;border-radius:12px!important;color:#e9fbfe!important;font-family:var(--nif-serif)}
+.avatar-frame,.swirl{border-color:#9aaaf0!important;box-shadow:0 0 12px rgba(90,130,230,.45)!important;border-radius:50%!important}
+.bar2 .xp{background:linear-gradient(90deg,#2b52a8,#6aa6ff)!important;box-shadow:0 0 12px rgba(100,160,255,.6)!important}
+.bar2 .t{background:rgba(10,16,34,.6)!important;border-color:var(--nif-line)!important}
+::selection{background:rgba(110,168,255,.35)}
+.peaks{display:none!important}

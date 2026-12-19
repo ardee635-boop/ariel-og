@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060d1f">
+<title>Niflheim — Social</title>
+<link rel="stylesheet" href="niflheim-theme.css">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Cinzel:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070d20;--text:#e0eaff;--meta:#7c97d5;--cap:#7991c9;--green:#77e9a7;--serif:Alegreya,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070d20}}
+:root[data-theme="dark"]{--bg:#070d20}
+*,*:before,*:after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{min-height:100vh;color:var(--text);font:15px/1.25 var(--serif)}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #b9d0ff;outline-offset:3px}
+.wrap{max-width:560px;margin:0 auto;padding:46px 10px calc(104px + env(safe-area-inset-bottom,0px))}
+/* top bar */
+.top{position:relative;width:min(560px,100%);margin:0 auto;height:calc(59px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 20px 0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(130,168,240,.3);border-radius:0 0 30px 30px;background:rgba(6,12,30,.5);backdrop-filter:blur(8px);z-index:3}
+.hamb{width:20px;height:22px;display:grid;align-content:center;gap:5px;text-decoration:none}.hamb i{display:block;height:2px;border-radius:2px;background:#9bb6e8}
+.brand{display:flex;align-items:center;gap:10px;font:500 15px Cinzel,Georgia,serif;letter-spacing:.13em;color:#82b2f8;text-shadow:0 0 12px #4a86ff66}
+.me{position:relative;width:43px;height:43px}.me .av{width:43px;height:43px;border:2px solid #1d2c52;box-shadow:none;font-size:17px}.me:after{content:"";position:absolute;right:-1px;bottom:3px;width:13px;height:13px;border-radius:50%;background:#35d98a;border:2px solid #16264a}
+/* hero */
+.hero{border:1px solid rgba(140,175,240,.3);border-radius:22px;background:linear-gradient(100deg,rgba(6,12,30,.84) 0,rgba(8,16,38,.62) 45%,rgba(8,16,38,.1) 100%);padding:16px 18px 9px 25px;box-shadow:inset 0 0 36px rgba(60,110,220,.1)}
+.hero .row{display:flex;align-items:center;gap:21px}
+.hero svg{width:65px;height:49px;flex:none;filter:drop-shadow(0 0 9px rgba(96,160,255,.6))}
+h1{margin:0;font:500 35px/1 var(--serif);color:#bbd8fc;letter-spacing:.01em}
+.sub{margin:5px 0 0;font:400 14.5px/16px var(--serif);color:#6f93d8;letter-spacing:.01em}
+.rule{display:flex;align-items:center;gap:8px;margin-top:13px;color:#7db0ff;font-size:15px;line-height:15px}.rule:before,.rule:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(110,160,240,.75),transparent)}
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8.5px;margin:6px 9px 21px}
+.tab{position:relative;height:45px;border:1px solid #263760;border-radius:14px;background:rgba(13,21,45,.82);color:#8099d4;display:flex;align-items:center;justify-content:center;gap:9px;font-size:15.5px}
+.tab svg{width:26px;height:26px;flex:none;color:#8fa9e4}.tab.on svg{color:#b4d6ff;filter:drop-shadow(0 0 6px rgba(120,180,255,.7))}
+.tab.on{border:1.5px solid #8cc6ff;background:linear-gradient(180deg,#2a4a95,#1c3573);color:#e1f5fc;box-shadow:0 0 14px rgba(76,146,255,.55),inset 0 0 10px rgba(110,180,255,.3)}
+.cnt{position:absolute;top:-6px;right:-3px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#c4405f;color:#fff;font:700 11px/17px var(--serif);text-align:center}
+.view{display:none}.view.on{display:block}
+/* panels */
+.sec{border:1px solid rgba(100,138,220,.3);border-radius:22px;background:rgba(10,16,34,.62);padding:12px 8.5px 9px;margin-bottom:12px;box-shadow:0 0 18px rgba(60,100,200,.16),0 8px 26px rgba(1,5,15,.4)}
+.sh{display:flex;align-items:center;gap:15px;padding:0 6px 10px 9px;min-height:32px}
+.sh svg{width:26px;height:26px;color:#7ea4ec;flex:none}
+h2{margin:0;flex:1;font:500 16.5px var(--serif);letter-spacing:.035em;text-transform:uppercase;color:#a1c5f9;white-space:nowrap}
+.pill{height:24px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;border:1px solid #3a62b8;border-radius:14px;background:linear-gradient(180deg,#25437f,#1b3367);color:#e4eeff;font-size:13.5px;white-space:nowrap;box-shadow:0 0 12px rgba(70,130,255,.42)}
+.pill.g{border-color:#226b55;background:#0f2e30;color:var(--green);box-shadow:none}.pill.g:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.list{border:1px solid #222e4c;border-radius:16px;background:rgba(44,62,112,.38);overflow:hidden}
+.list>*+*{border-top:1px solid #1e2a4a}
+.p{display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;padding:10px 11px 10px 15px;min-width:0}
+.p.tap{cursor:pointer;width:100%;border:0;background:none;text-align:left}
+.av{width:60px;height:60px;flex:none;border-radius:50%;background:#1a2a55 center/cover no-repeat;border:1.5px solid #9aaaf0;box-shadow:0 0 10px rgba(90,130,230,.4);display:grid;place-items:center;font:500 22px var(--serif);color:#b9d2ff}
+.av.sil{background:#12203f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%230a1530' d='M20 7c-4.500 0-7 3.200-7 7.500 0 3 1.300 5.300 3.200 6.600C11 23 7 27 6.500 34h27C33 27 29 23 23.800 21.100 25.700 19.800 27 17.500 27 14.500 27 10.200 24.500 7 20 7z'/%3E%3C/svg%3E") center/74% no-repeat;border-color:#1c2f58;box-shadow:none;font-size:0}
+.sm .av{width:44px;height:44px;font-size:17px;border-color:#6b8fe0}.sm .nm{font-size:15.5px}.sm .mt{font-size:12.5px;margin-top:1px}.sm .on-t{font-size:13.5px}.sm .p{gap:8px 23px;padding:2px 14px 2px 15px;min-height:47px}
+.inf{flex:1 1 100px;min-width:0}.nm{font-size:16.5px;font-weight:500;color:#f1f9fd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt{font-size:13.5px;color:var(--meta);margin-top:3px}.cap{font-size:12.5px;font-style:italic;color:var(--cap);margin-top:4px}.list .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btns{display:flex;gap:11px;flex:none;margin-left:auto}.btns .btn{min-width:69px;padding:0 8px}
+.btn{height:34px;min-width:69px;padding:0 14px;border-radius:12px;border:1.5px solid #566896;background:#131a31;color:#e9f0ff;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center}
+.btn.pri{border-color:#8ec9ff;background:linear-gradient(180deg,#2c4c98,#203d83);box-shadow:0 0 13px rgba(74,150,255,.6),inset 0 0 8px rgba(110,180,255,.28)}
+.btn.bad{border-color:#a64a63;background:rgba(80,24,44,.55)}.btn.sm{height:30px;min-width:0;padding:0 12px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.on-t{color:var(--green);font-size:15px;display:flex;align-items:center;gap:9px;white-space:nowrap}.on-t:before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}.on-t.off{color:#7f8fb8}.on-t.off:before{background:#5d6d9d}
+.sm .on-t{margin-left:auto}.p.miss{padding-top:5px;padding-bottom:5px}.miss .nm{font-size:16.5px}
+.chev{width:19px;height:19px;color:#7f96c8;flex:none}
+.nums{display:flex;gap:12px;text-align:center}.nums b{display:block;font-size:19px}.nums small{font-size:10px;letter-spacing:.08em;color:#8a9dcc}
+.w{color:var(--green)}.l{color:#ff8fa5}.d{color:#e8c780}
+.hist{padding:2px 14px 12px}.hr{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;border-top:1px solid rgba(106,150,235,.12)}
+.empty{padding:22px 14px;text-align:center;color:#8a9dcc;font-size:14.5px}
+.lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8a9dcc;margin:12px 4px 8px}
+.inl{display:flex;gap:10px;margin-top:14px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+/* bottom bar */
+.nav{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:min(560px,100%);height:calc(73px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);border:1px solid #26365f;border-bottom:0;border-radius:30px 30px 0 0;background:rgba(14,23,48,.9);backdrop-filter:blur(12px);display:grid;grid-template-columns:repeat(6,1fr);box-shadow:0 -8px 30px rgba(0,0,0,.5);z-index:8}
+.nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#5d75a9;text-decoration:none;font-size:13.5px}.nav svg{width:25px;height:25px}
+.nav a.on{color:#c3effe}.nav a.on svg{color:#6eaaff;filter:drop-shadow(0 0 7px #4c92ff)}
+.nav a.on:before{content:"";position:absolute;top:-1px;left:6%;right:6%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#6aa6ff,transparent);box-shadow:0 0 10px #4c92ff}
+.nav a.on:after{content:"";position:absolute;bottom:7px;left:18%;right:18%;height:3px;border-radius:2px;background:#6aa8ff;box-shadow:0 0 10px #4c92ff}
+.nb{position:absolute;top:9px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#c4405f;color:#fff;font:700 10.5px/16px var(--serif);text-align:center}
+/* toast + sheets */
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b3a78;border:1px solid #6ea8ff88;padding:10px 16px;border-radius:12px;display:none;z-index:30;font-size:14.5px;max-width:90%;text-align:center;box-shadow:0 8px 30px #000a}.toast.err{background:#4a1f30;border-color:#ff718d99}
+.back{position:fixed;inset:0;background:rgba(2,8,23,.78);display:none;align-items:flex-end;justify-content:center;z-index:40}.back.on{display:flex}
+.sheet{max-height:88vh;overflow:auto;width:min(560px,100%);background:#0e1932;border:1px solid #4b76c9;border-radius:26px 26px 0 0;padding:22px 14px calc(22px + env(safe-area-inset-bottom,0px));text-align:center}
+.sheet>.av{width:96px;height:96px;margin:0 auto 10px;font-size:36px}.sheet h3{margin:0;font:500 27px var(--serif);color:#dbe7ff}
+.sheet .acts{justify-content:center}
+.grab{width:46px;height:5px;border-radius:3px;background:#3a5b97;margin:-10px auto 14px}
+.sheet .list{text-align:left;margin-top:12px}.sheet .lbl{text-align:left}.sheet .btn.w100{width:100%}
+.t{width:100%;margin-top:12px;background:rgba(7,16,36,.9);border:1px solid #2d4574;color:var(--text);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px}
+.pk{cursor:pointer;width:100%}.ck{width:26px;height:26px;border-radius:8px;border:2px solid #4b76c9;flex:none;margin-left:auto;display:grid;place-items:center;font-size:16px;color:#fff}
+.pk.sel{background:rgba(35,84,170,.35)}.pk.sel .ck{background:#4c92ff;border-color:#4c92ff}.pk.sel .ck:after{content:"✓"}
+.foot{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom,0px));padding:14px 0 2px;margin-top:6px;background:linear-gradient(180deg,transparent,#0e1932 28%)}
+.gate{margin-top:40px;text-align:center}.gate .sec{padding:28px 18px}
+@media(max-width:410px){.list .cap{white-space:normal}.inf{flex-basis:120px}}
+@media(max-width:360px){.btn{min-width:60px;padding:0 10px;font-size:14.5px}.nm{font-size:15.5px}}
+</style>
+</head>
+<body>
+<header class="top">
+    <a class="hamb" href="index.html" aria-label="Back to home"><i></i><i></i><i></i></a>
+    <div class="brand"><svg width="42" height="43" viewBox="0 0 42 43" fill="none" stroke="#9cc7ff" stroke-width="1.1" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px #4f8dff)"><path d="M21 1l3.200 14.300L38 21.500l-13.800 6.200L21 42l-3.200-14.300L4 21.500l13.800-6.200z" fill="#2a58a8" fill-opacity=".5"/><path d="M21 7l2.200 14.500L21 36l-2.200-14.500z" fill="#d8e8ff" fill-opacity=".85"/><path d="M7 21.500l14-2.200 14 2.200-14 2.200z" fill="#bcd6ff" fill-opacity=".6"/><circle cx="21" cy="21.500" r="3.600" fill="#eaf3ff"/><circle cx="21" cy="21.500" r="7.500" opacity=".6"/></svg>NIFLHEIM</div>
+    <div class="me"><div class="av" id="meAv">?</div></div>
+  </header>
+<div class="wrap">
+
+  <section class="hero"><div class="row">
+    <svg viewBox="0 0 66 50"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc6ff"/><stop offset="1" stop-color="#5f98ee"/></linearGradient></defs><g fill="url(#hg)"><circle cx="33" cy="12" r="10.500"/><path d="M13 50c0-14 8-22 20-22s20 8 20 22z"/><circle cx="10.500" cy="19" r="7.500"/><path d="M0 50c0-10 3.500-16 10-18 2 0 4 .8 5.500 2C10 38 8 43 8 50z"/><circle cx="55.500" cy="19" r="7.500"/><path d="M66 50c0-10-3.500-16-10-18-2 0-4 .8-5.500 2C56 38 58 43 58 50z"/></g></svg>
+    <div><h1>Social</h1><p class="sub">Connect. Challenge. Duel.</p></div></div>
+    <div class="rule">✦</div></section>
+
+  <div id="gate" class="gate" hidden><div class="sec"><h2 style="font-size:20px">Log in to continue</h2><p class="mt" style="margin:12px 0 18px">The Social Hall uses your Niflheim account.</p><a class="btn pri" href="index.html" style="text-decoration:none;display:inline-block">Go to login</a></div></div>
+
+  <div id="main" hidden>
+    <nav class="tabs" aria-label="Social sections">
+      <button class="tab on" data-tab="friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6zM16 5a3.500 3.500 0 010 7M18 14c2 .7 3.500 2.600 4 6h-3"/></svg>Friends</button>
+      <button class="tab" data-tab="duels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4.500 4.500l11 11M19.500 4.500l-11 11M3 18l3 3M21 18l-3 3M2.500 21.500l4-4M21.500 21.500l-4-4"/></svg>Duels</button>
+      <button class="tab" data-tab="requests"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 5.500A1.500 1.500 0 013.500 4h17A1.500 1.500 0 0122 5.500V7l-10 6.500L2 7z"/><path d="M2 9.200l10 6.500 10-6.500V18.500a1.500 1.500 0 01-1.500 1.500h-17A1.500 1.500 0 012 18.500z"/></svg>Requests<span class="cnt" id="badge" hidden></span></button>
+          </nav>
+
+    <section class="view on" id="v-friends">
+      <div class="sec"><div class="sh"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="7.500" r="4"/><path d="M1.500 21c0-4.500 3-7 7.500-7s7.500 2.500 7.500 7z"/><path d="M19 4v6M16 7h6" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" fill="none"/></svg><h2>Friend Requests</h2><span class="pill" id="frp"></span></div><div id="frq"></div></div>
+      <div class="sec"><div class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M4.500 4.500l11 11M19.500 4.500l-11 11M3 18l3 3M21 18l-3 3M2.500 21.500l4-4M21.500 21.500l-4-4"/></svg><h2>Duel Requests</h2><span class="pill" id="drp"></span></div><div id="drq"></div></div>
+      <div class="sec"><div class="sh"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6zM16 5a3.500 3.500 0 010 7M18 14c2 .7 3.500 2.600 4 6h-3"/></svg><h2>Your Friends</h2><span class="pill g" id="onp"></span><button class="btn sm pri" id="addb" style="min-width:0">＋ Add</button></div>
+        <div id="fl"></div></div>
+      <div id="pl"></div>
+    </section>
+
+    <section class="view" id="v-duels"><div class="sec"><div class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l10 10M14 4L4 14M3 17l4 4M17 17l-4 4"/></svg><h2>Opponents</h2><span class="pill">Your record</span></div><div id="dl"></div></div><p class="lbl" style="text-transform:none;letter-spacing:0;font-size:13px">Fighting someone doesn’t make them a friend. Send a request from their card.</p></section>
+
+    <section class="view" id="v-requests">
+      <div class="sec"><div class="sh"><h2>Friend Requests</h2></div><div id="rf"></div></div>
+      <div class="sec"><div class="sh"><h2>Party Invitations</h2></div><div id="rp"></div></div>
+      <div class="sec"><div class="sh"><h2>Duel Requests</h2></div><div id="rd"></div></div>
+    </section>
+
+      </div>
+</div>
+
+<nav class="nav" aria-label="Main">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l9-8 9 8h-3v9h-5v-6h-2v6H6v-9z"/></svg>Home</a>
+  <a href="index.html?go=map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z" fill="currentColor"/></svg>Explore</a>
+  <a class="on" href="social.html"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6zM16 5a3.500 3.500 0 010 7M18 14c2 .7 3.500 2.600 4 6h-3"/></svg>Social<span class="nb" id="nb" hidden></span></a>
+  <a href="ascension.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2l2.200 7.800L22 12l-7.800 2.200L12 22l-2.200-7.800L2 12l7.800-2.200z"/></svg>Ascension</a>
+  <a href="index.html?go=bestiary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5c4-1 7 0 10 2 3-2 6-3 10-2v14c-4-1-7 0-10 2-3-2-6-3-10-2zM12 7v14"/></svg>Bestiary</a>
+  <a href="index.html?go=inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2"/></svg>Inventory</a>
+</nav>
+<div class="toast" id="toast"></div>
+<div class="back" id="back"><div class="sheet" id="sheet"></div></div>
+
+<script>
+(function(){var API='https://ariel-bot-38kh.onrender.com',K='nif_token',of=window.fetch;
+window.fetch=function(u,o){o=o||{};var url=typeof u==='string'?u:((u&&u.url)||'');
+ if(url.indexOf(API)===0){var t=null;try{t=localStorage.getItem(K)}catch(e){}
+  if(t){var h=new Headers(o.headers||{});h.set('Authorization','Bearer '+t);o.headers=h}}
+ return of.call(this,u,o)}})();
+</script>
+<script>
+const API='https://ariel-bot-38kh.onrender.com/api/niflheim',$=id=>document.getElementById(id);
+let S=null,busy=false;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chev='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>';
+const date=t=>new Date(t*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+function toast(m,bad){const t=$('toast');t.textContent=m;t.className='toast'+(bad?' err':'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+async function call(path,body){
+  const r=await fetch(API+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);
+  if(r.status===401){$('main').hidden=true;$('gate').hidden=false;throw Error('Not logged in.')}
+  const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw Error(j.error||'Something went wrong.');return j}
+async function act(body){if(busy)return false;busy=true;try{const j=await call('/social/action',body);S=j.state;paint();toast(j.message||'Done');if(j.arena){toast('Opening the arena…');setTimeout(()=>location.href=j.arena,700)}return true}catch(e){toast(e.message,true);return false}finally{busy=false}}
+async function batch(list){busy=true;let ok=0;const bad=[];try{for(const b of list){try{const j=await call('/social/action',b);S=j.state;ok++}catch(e){bad.push(e.message)}}}finally{busy=false}paint();toast((ok?ok+' done':'')+(ok&&bad.length?' · ':'')+(bad.length?bad[0]+(bad.length>1?' (+'+(bad.length-1)+' more)':''):''),!ok&&bad.length>0)}
+async function load(){try{S=await call('/social');$('gate').hidden=true;$('main').hidden=false;paint()}catch(e){if(e.message!=='Not logged in.')toast(e.message,true)}}
+// avatars: fetched one by one, cached
+const AV=new Map(),queue=[];let running=0;
+function av(c,cls){return `<div class="av ${cls||''}" data-av="${c.has_avatar?esc(c.name):''}">${esc((c.name||'?').charAt(0).toUpperCase())}</div>`}
+function paintAv(){document.querySelectorAll('.av[data-av]').forEach(e=>{const n=e.dataset.av;if(!n)return;
+  if(AV.has(n)){const u=AV.get(n);if(u){e.style.backgroundImage='url("'+u+'")';e.textContent=''}}
+  else if(!queue.includes(n)){queue.push(n);pump()}})}
+function pump(){while(running<3&&queue.length){const n=queue.shift();running++;
+  call('/social/avatar?name='+encodeURIComponent(n)).then(j=>AV.set(n,j.avatar||null)).catch(()=>AV.set(n,null)).finally(()=>{running--;paintAv();pump()})}}
+// view helpers
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+function show(id){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===id));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+id));history.replaceState(null,'','#'+id)}
+const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b?'<br>'+b:''}</div>`;
+const lvl=c=>`Level ${c.level} · ${esc(c.class)}`;
+const stat=c=>`<span class="on-t ${c.online?'':'off'}">${c.online?'Online':'Offline'}</span>`;
+const inB=r=>`<div class="btns"><button class="btn pri" data-r="accept" data-id="${r.id}">Accept</button><button class="btn" data-r="decline" data-id="${r.id}">Decline</button></div>`;
+const outB=r=>`<div class="btns"><button class="btn sm" data-r="cancel" data-id="${r.id}">Cancel</button></div>`;
+const row=(c,cap,right)=>`<div class="p">${av(c)}<div class="inf"><div class="nm">${esc(c.name)}</div><div class="mt">${lvl(c)}</div>${cap?`<div class="cap">${cap}</div>`:''}</div>${right||''}</div>`;
+const list=(a,c)=>a.length?`<div class="list ${c||''}">${a.join('')}</div>`:'';
+
+function paint(){
+  if(!S)return;const R=S.requests;
+  const inN=R.friend_in.length+R.party_in.length+R.duel_in.length;
+  [$('badge'),$('nb')].forEach(b=>{b.hidden=!inN;b.textContent=inN});
+  $('meAv').outerHTML=av(S.me).replace('class="av ','id="meAv" class="av ');
+  // Friends tab
+  $('frp').textContent=R.friend_in.length+' pending';
+  $('frq').innerHTML=list(R.friend_in.map(r=>row(r,'Sent you a friend request',inB(r))))||empty('No pending requests');
+  $('drp').textContent=R.duel_in.length+' pending';
+  $('drq').innerHTML=list([...R.duel_in.map(r=>row(r,'Challenged you to a duel',`<div class="btns"><button class="btn pri" data-d="accept">Accept</button><button class="btn" data-d="decline">Decline</button></div>`)),
+    ...R.duel_missed.map(r=>`<button class="p tap miss" data-missed="${esc(r.name)}">${av(r,'sil')}<div class="inf"><div class="nm">Missed</div><div class="mt">${esc(r.name)} · Level ${r.level}</div><div class="cap">Challenge expired · ${date(r.at)}</div></div>${chev}</button>`)])||empty('No duel requests','Challenge someone with .duel @player');
+  const on=S.friends.filter(f=>f.online).length;
+  $('onp').textContent=S.friends.length?on+' online':S.friends.length+'/'+S.limits.friend_cap;$('onp').hidden=!S.friends.length;
+  $('fl').innerHTML=list(S.friends.map(f=>`<button class="p tap" data-prof="${esc(f.name)}">${av(f)}<div class="inf"><div class="nm">${esc(f.name)}</div><div class="mt">${lvl(f)}</div></div>${stat(f)}${chev}</button>`),'sm')||empty('No friends yet','Tap ＋ Add to find players.');
+  // Duels tab
+  $('dl').innerHTML=list(S.duels.map(d=>{
+    const rel=d.relation==='none'?`<button class="btn sm pri" data-add="${esc(d.name)}">Send Friend Request</button>`:`<span class="pill">${{friend:'Friends',sent:'Request sent',incoming:'Wants to add you'}[d.relation]}</span>`;
+    return `<div><button class="p tap" data-opp="${esc(d.name)}">${av(d)}<div class="inf"><div class="nm">${esc(d.name)}</div><div class="mt">${lvl(d)}</div><div class="cap">Last fought ${date(d.last)}</div></div>${chev}</button>
+    <div class="p" style="padding-top:0"><div class="nums"><div><b class="w">${d.wins}</b><small>WINS</small></div><div><b class="l">${d.losses}</b><small>LOSSES</small></div><div><b class="d">${d.draws}</b><small>DRAWS</small></div><div><b>${d.total}</b><small>TOTAL</small></div></div><div style="margin-left:auto">${rel}</div></div>
+    <div class="hist">${d.history.map(h=>`<div class="hr"><span class="${h.r==='W'?'w':h.r==='L'?'l':'d'}">${h.r==='W'?'Victory':h.r==='L'?'Defeat':'Draw'}</span><span class="mt">${date(h.at)}</span></div>`).join('')}</div></div>`}))||empty('No duels yet','Challenge someone with .duel @player');
+  // Requests tab
+  const sec=(t,a)=>a.length?`<div class="lbl" style="margin-top:0">${t}</div>`+list(a):'';
+  $('rf').innerHTML=sec('Received',R.friend_in.map(r=>row(r,'',inB(r))))+sec('Sent',R.friend_out.map(r=>row(r,'Awaiting response',outB(r))))||empty('Nothing pending');
+  $('rp').innerHTML=sec('Received',R.party_in.map(r=>row(r,'Invites you to '+esc(r.party||'a party'),inB(r))))+sec('Sent',R.party_out.map(r=>row(r,'Awaiting response',outB(r))))||empty('No party invitations');
+  $('rd').innerHTML=sec('Pending',R.duel_in.map(r=>row(r,'Challenged you to a duel',`<div class="btns"><button class="btn pri" data-d="accept">Accept</button><button class="btn" data-d="decline">Decline</button></div>`)))+sec('Sent',R.duel_out.map(r=>row(r,'Awaiting response','')))+sec('Missed',R.duel_missed.map(r=>row(r,'Expired · '+date(r.at),'')))||empty('No duel requests');
+  // Party tab
+  const P=S.party;
+  if(!P){$('pl').innerHTML=`<div class="sec"><div class="sh"><h2>Your Party</h2></div>${empty('You aren’t in a party','Create one, then invite friends or anyone you’ve fought.')}<div class="acts" style="justify-content:center"><button class="btn pri" id="pc">＋ Create Party</button></div></div>`;$('pc').onclick=()=>partySheet('create')}
+  else{const L=P.is_leader;
+    $('pl').innerHTML=`<div class="sec"><div class="sh"><h2>${esc(P.name)}</h2><span class="pill">${P.members.length}/${S.limits.party_max}</span></div>
+    ${list(P.members.map(m=>`<button class="p tap" data-mem="${esc(m.name)}">${av(m)}<div class="inf"><div class="nm">${esc(m.name)}</div><div class="mt">${lvl(m)}</div>${m.leader?'<div class="cap" style="color:#a9ceff;font-style:normal">♛ Leader</div>':''}</div>${stat(m)}${chev}</button>`))}
+    ${P.open_invites?`<p class="cap" style="margin:10px 4px 0">${P.open_invites} invite${P.open_invites>1?'s':''} waiting for a reply</p>`:''}
+    <div class="acts">${L?'<button class="btn pri" id="pi">＋ Invite Players</button>':''}<button class="btn" id="pv">Leave Party</button>${L?'<button class="btn bad" id="pd">Disband</button>':''}</div></div>`;
+    $('pv').onclick=()=>sheet('Leave this party?','You’ll leave '+P.name+'.','Leave',()=>act({action:'party_leave'}));
+    if(L){$('pd').onclick=()=>sheet('Disband party?','This dissolves the party for every member.','Disband',()=>act({action:'party_disband'}));
+      $('pi').onclick=()=>partySheet('invite')}}
+  paintAv();
+  const h=location.hash.slice(1);if(!paint.once){if(['friends','duels','requests'].includes(h))show(h);else if(h==='party'){show('friends');setTimeout(()=>$('pl').scrollIntoView({behavior:'smooth'}),150)}}paint.once=1;
+}
+// bottom sheet (profile + confirmations)
+function openSheet(html){$('sheet').innerHTML=html;$('back').classList.add('on')}
+function closeSheet(){$('back').classList.remove('on')}
+$('back').onclick=e=>{if(e.target===$('back'))closeSheet()};
+function sheet(t,p,yes,fn){openSheet(`<h3>${esc(t)}</h3><p class="mt" style="margin:8px 0 0">${esc(p)}</p><div class="acts"><button class="btn" id="sn">Cancel</button><button class="btn bad" id="sy">${esc(yes)}</button></div>`);$('sn').onclick=closeSheet;$('sy').onclick=()=>{closeSheet();fn()}}
+function profile(name){const f=S.friends.find(x=>x.name===name);if(!f)return;const d=S.duels.find(x=>x.name===name);
+  openSheet(`${av(f)}<h3>${esc(f.name)}</h3><div class="mt">${lvl(f)}</div><div style="margin-top:8px">${stat(f).replace('class="on-t','style="justify-content:center" class="on-t')}</div>
+  ${d?`<div class="nums" style="justify-content:center;margin-top:16px"><div><b class="w">${d.wins}</b><small>WINS</small></div><div><b class="l">${d.losses}</b><small>LOSSES</small></div><div><b class="d">${d.draws}</b><small>DRAWS</small></div><div><b>${d.total}</b><small>TOTAL</small></div></div>`:'<p class="mt" style="margin-top:14px">No duels with this player yet.</p>'}
+  <div class="acts"><button class="btn pri" id="pp">Invite to Party</button><button class="btn bad" id="pr">Remove</button><button class="btn" id="pc2">Close</button></div>
+  <p class="cap" style="margin-top:12px">Challenge them with .duel @${esc(f.name)} on WhatsApp.</p>`);paintAv();
+  $('pc2').onclick=closeSheet;$('pp').onclick=()=>{closeSheet();act({action:'party_invite',name})};
+  $('pr').onclick=()=>sheet('Remove friend?','Remove '+name+' from your friends. Your duel history stays.','Remove',()=>act({action:'friend_remove',name}))}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r)act({action:'respond',id:b.dataset.id,response:b.dataset.r});
+  else if(b.dataset.d)act({action:'duel_'+b.dataset.d});
+  else if(b.dataset.add)act({action:'friend_add',name:b.dataset.add});
+  else if(b.dataset.prof)profile(b.dataset.prof);
+  else if(b.dataset.kick)sheet('Remove member?',b.dataset.kick+' will be removed from the party.','Kick',()=>act({action:'party_kick',name:b.dataset.kick}));
+  else if(b.dataset.xfer)sheet('Transfer leadership?',b.dataset.xfer+' becomes the party leader.','Transfer',()=>act({action:'party_transfer',name:b.dataset.xfer}))});
+
+// ===== popup sheets =====
+const pillOf=r=>({friend:'Friends',sent:'Request sent',incoming:'Wants to add you'}[r]||'');
+function card(c,extra){return `${av(c)}<h3>${esc(c.name)}</h3><div class="mt">${lvl(c)}</div>${extra||''}`}
+function recBlock(d){return `<div class="nums" style="justify-content:center;margin-top:16px"><div><b class="w">${d.wins}</b><small>WINS</small></div><div><b class="l">${d.losses}</b><small>LOSSES</small></div><div><b class="d">${d.draws}</b><small>DRAWS</small></div><div><b>${d.total}</b><small>TOTAL</small></div></div>
+  <div class="list" style="margin-top:14px">${d.history.map(h=>`<div class="p" style="justify-content:space-between;padding:9px 14px"><span class="${h.r==='W'?'w':h.r==='L'?'l':'d'}">${h.r==='W'?'Victory':h.r==='L'?'Defeat':'Draw'}</span><span class="mt">${date(h.at)}</span></div>`).join('')}</div>`}
+function oppSheet(name){const d=S.duels.find(x=>x.name===name);if(!d)return;
+  openSheet(`<div class="grab"></div>${card(d,recBlock(d))}<div class="acts">${d.relation==='none'?`<button class="btn pri" data-sx="friend_add" data-n="${esc(name)}">Send Friend Request</button>`:`<span class="pill">${pillOf(d.relation)}</span>`}<button class="btn" data-sx="party_invite" data-n="${esc(name)}">Invite to Party</button><button class="btn" id="cl">Close</button></div><p class="cap" style="margin-top:12px">Rematch with .duel @${esc(name)} on WhatsApp.</p>`);paintAv();$('cl').onclick=closeSheet}
+function missedSheet(name){const r=S.requests.duel_missed.find(x=>x.name===name);if(!r)return;const fr=S.friends.some(f=>f.name===name);
+  openSheet(`<div class="grab"></div>${card(r,`<p class="cap" style="margin-top:12px">Challenge expired · ${date(r.at)}</p><p class="mt" style="margin-top:6px">They challenged you but the invite ran out before you answered. Send .duel @${esc(name)} on WhatsApp to challenge them back.</p>`)}<div class="acts">${fr?'':`<button class="btn pri" data-sx="friend_add" data-n="${esc(name)}">Send Friend Request</button>`}<button class="btn" id="cl">Close</button></div>`);paintAv();$('cl').onclick=closeSheet}
+function memSheet(name){const P=S.party,m=P&&P.members.find(x=>x.name===name);if(!m)return;const L=P.is_leader;
+  openSheet(`<div class="grab"></div>${card(m,`<div style="margin-top:8px">${m.leader?'<span class="pill">♛ Leader</span> ':''}${stat(m).replace('class="on-t','style="justify-content:center" class="on-t')}</div>`)}<div class="acts">${L&&!m.me?`<button class="btn pri" id="xf">♛ Make Leader</button><button class="btn bad" id="kk">Kick</button>`:''}<button class="btn" id="cl">Close</button></div>`);paintAv();$('cl').onclick=closeSheet;
+  if(L&&!m.me){$('xf').onclick=()=>sheet('Transfer leadership?',name+' becomes the party leader.','Transfer',()=>act({action:'party_transfer',name}));$('kk').onclick=()=>sheet('Remove member?',name+' will be removed from the party.','Kick',()=>act({action:'party_kick',name}))}}
+// Add friend: suggestions (people you've fought) + live search
+let aq;function addSheet(){
+  const sug=S.duels.filter(d=>d.relation==='none');
+  openSheet(`<div class="grab"></div><h3>Add Friend</h3><p class="mt" style="margin-top:6px">${S.friends.length}/${S.limits.friend_cap} friends</p><input class="t" id="aq" type="search" placeholder="Search players by name" autocomplete="off" maxlength="24"><div id="ab"></div>`);
+  const draw=(title,arr)=>{$('ab').innerHTML=arr.length?`<div class="lbl">${title}</div><div class="list">${arr.join('')}</div>`:empty(title==='Results'?'No players found':'Search for a player above','Type at least 2 letters.');paintAv()};
+  const sugRows=sug.map(d=>`<div class="p">${av(d)}<div class="inf"><div class="nm">${esc(d.name)}</div><div class="mt">${lvl(d)}</div></div><button class="btn sm pri" data-sx="friend_add" data-n="${esc(d.name)}">Add</button></div>`);
+  sug.length?draw('People you’ve fought',sugRows):draw('Search',[]);
+  $('aq').oninput=()=>{clearTimeout(aq);const v=$('aq').value.trim();if(v.length<2){sug.length?draw('People you’ve fought',sugRows):draw('Search',[]);return}
+    aq=setTimeout(async()=>{try{const j=await call('/social/search?q='+encodeURIComponent(v));draw('Results',j.players.map(p=>`<div class="p">${av(p)}<div class="inf"><div class="nm">${esc(p.name)}</div><div class="mt">${lvl(p)}</div></div>${p.friend?'<span class="pill">Friends</span>':`<button class="btn sm pri" data-sx="friend_add" data-n="${esc(p.name)}">Add</button>`}</div>`))}catch(e){}},300)}}
+// Create / invite party: pick from friends, opponents or search
+let PS=null,pq;
+function partySheet(mode){const P=S.party,max=S.limits.party_max;
+  const taken=new Set([...(P?P.members.map(m=>m.name):[S.me.name]),...S.requests.party_out.map(r=>r.name)]);
+  const slots=mode==='create'?max-1:max-P.members.length-P.open_invites;
+  if(slots<=0){toast('Your party is full.',true);return}
+  PS={mode,slots,taken,sel:new Set(),res:null};
+  openSheet(`<div class="grab"></div><h3>${mode==='create'?'Create Party':'Invite Players'}</h3><p class="mt" style="margin-top:6px"><span id="psl"></span></p>${mode==='create'?'<input class="t" id="pn" placeholder="Party name (optional)" maxlength="24">':''}<input class="t" id="pq" type="search" placeholder="Search any player" autocomplete="off" maxlength="24"><div id="psb"></div><div class="foot"><button class="btn pri w100" id="pgo"></button></div>`);
+  $('pq').oninput=()=>{clearTimeout(pq);const v=$('pq').value.trim();if(v.length<2){PS.res=null;psDraw();return}
+    pq=setTimeout(async()=>{try{PS.res=(await call('/social/search?q='+encodeURIComponent(v))).players;psDraw()}catch(e){}},300)};
+  $('pgo').onclick=psGo;psDraw()}
+function psDraw(){const p=PS;if(!p)return;
+  const ok=c=>!p.taken.has(c.name),seen=new Set();
+  const row=c=>{if(seen.has(c.name))return'';seen.add(c.name);return `<div class="p pk ${p.sel.has(c.name)?'sel':''}" data-pk="${esc(c.name)}">${av(c)}<div class="inf"><div class="nm">${esc(c.name)}</div><div class="mt">${lvl(c)}</div></div><span class="ck"></span></div>`};
+  let h='';
+  if(p.res){const r=p.res.filter(ok).map(row).join('');h=r?`<div class="lbl">Results</div><div class="list">${r}</div>`:empty('No players found')}
+  else{const f=S.friends.filter(ok).map(row).join(''),o=S.duels.filter(ok).map(row).join('');
+    h=(f?`<div class="lbl">Friends</div><div class="list">${f}</div>`:'')+(o?`<div class="lbl">Previous opponents</div><div class="list">${o}</div>`:'')||empty('No one to invite yet','Use the search above to find any player.')}
+  $('psb').innerHTML=h;paintAv();psFoot()}
+function psFoot(){const p=PS,n=p.sel.size;$('psl').textContent=`Pick up to ${p.slots} · ${n} selected`;const b=$('pgo');
+  b.textContent=p.mode==='create'?(n?`Create Party & Invite ${n}`:'Create Party'):`Send ${n||''} Invite${n===1?'':'s'}`.replace('Send  ','Send ');b.disabled=p.mode==='invite'&&!n}
+async function psGo(){const p=PS,names=[...p.sel];closeSheet();PS=null;
+  const list=[];if(p.mode==='create')list.push({action:'party_create',name:($('pn')||{}).value||''});
+  names.forEach(n=>list.push({action:'party_invite',name:n}));await batch(list)}
+$('addb').onclick=addSheet;
+document.addEventListener('click',async e=>{const t=e.target;
+  const pk=t.closest('[data-pk]');if(pk&&PS){const n=pk.dataset.pk;if(PS.sel.has(n))PS.sel.delete(n);else if(PS.sel.size<PS.slots)PS.sel.add(n);else toast('No more party slots.',true);pk.classList.toggle('sel',PS.sel.has(n));psFoot();return}
+  const sx=t.closest('[data-sx]');if(sx){const ok=await act({action:sx.dataset.sx,name:sx.dataset.n});if(ok)sx.outerHTML='<span class="pill">Sent</span>';return}
+  const b=t.closest('button');if(!b)return;
+  if(b.dataset.opp)oppSheet(b.dataset.opp);else if(b.dataset.missed)missedSheet(b.dataset.missed);else if(b.dataset.mem)memSheet(b.dataset.mem)});
+load();setInterval(()=>{if(!document.hidden&&!busy&&!$('main').hidden&&!$('back').classList.contains('on'))load()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+</script>
+</body>
+</html>

@@ -21,7 +21,7 @@ window.fetch=function(u,o){o=o||{};var url=typeof u==='string'?u:((u&&u.url)||''
 <title>Niflheim Battle Arena · Moonlit Colosseum</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#eaf4ff;--ice:#8fdcff;--gold:#ffd166;--panel:rgba(9,16,32,.84);--line:rgba(160,210,255,.3);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+:root{--ink:#eaf4ff;--ice:#779ef2;--gold:#ffd166;--panel:rgba(9,16,32,.84);--line:rgba(160,210,255,.3);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0;background:#0b1430;color:var(--ink);font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #app{position:fixed;top:0;bottom:0;left:0;right:0;width:min(100%,1100px);margin:0 auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;grid-template-areas:"frame frame" "L R";background:#060b14}
@@ -88,7 +88,7 @@ h1{margin:0 0 2px;font-size:20px}.sub{opacity:.75;font-size:12px;margin-bottom:1
 #app{grid-template-rows:auto auto 1fr;grid-template-areas:"frame frame" "slots slots" "L R";background:radial-gradient(120% 80% at 50% 0,#0e1b3a 0,#060b14 70%)}
 #frame{margin:8px 8px 0;border-radius:16px;max-height:58vh;box-shadow:0 0 0 1px rgba(143,220,255,.08),0 10px 36px rgba(0,0,0,.55),0 0 30px rgba(143,220,255,.09)}
 #slots{grid-area:slots;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 8px 0}
-.slot{position:relative;height:70px;border-radius:14px;border:1.5px solid var(--line);background:linear-gradient(180deg,rgba(26,42,82,.92),rgba(9,16,32,.92));overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;padding:4px 2px;--kc:#8fdcff}
+.slot{position:relative;height:70px;border-radius:14px;border:1.5px solid var(--line);background:linear-gradient(180deg,rgba(26,42,82,.92),rgba(9,16,32,.92));overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;padding:4px 2px;--kc:#779ef2}
 .slot::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--kc);opacity:.9}
 .slot .ic{font-size:23px;line-height:1}.slot .sn{font-size:9.5px;font-weight:700;max-width:96%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot .lb{font-size:8px;opacity:.6;letter-spacing:.05em;text-transform:uppercase}
@@ -98,7 +98,7 @@ h1{margin:0 0 2px;font-size:20px}.sub{opacity:.75;font-size:12px;margin-bottom:1
 .slot.rdy{border-color:var(--kc);box-shadow:0 0 14px color-mix(in srgb,var(--kc) 45%,transparent)}
 .slot.rdy:active{transform:scale(.95)}
 .slot.empty{border-style:dashed;opacity:.55}.slot.empty .ic{opacity:.5}.slot.off{opacity:.3;pointer-events:none}
-.slot[data-kind=strike]{--kc:#ff7a7a}.slot[data-kind=guard],.slot[data-kind=barrier]{--kc:#8fdcff}.slot[data-kind=heal],.slot[data-kind=stamina]{--kc:#7dffb0}
+.slot[data-kind=strike]{--kc:#ff7a7a}.slot[data-kind=guard],.slot[data-kind=barrier]{--kc:#779ef2}.slot[data-kind=heal],.slot[data-kind=stamina]{--kc:#7dffb0}
 .slot[data-kind=buff],.slot[data-kind=counter],.slot[data-kind=mark]{--kc:#ffd166}.slot[data-kind=dash],.slot[data-kind=blink],.slot[data-kind=swift],.slot[data-kind=evade],.slot[data-kind=dodge]{--kc:#c9b6ff}
 .slot[data-kind=root],.slot[data-kind=slow],.slot[data-kind=weaken]{--kc:#7ee0ff}
 #padL,#padR{min-height:140px}
@@ -131,7 +131,7 @@ h1{margin:0 0 2px;font-size:20px}.sub{opacity:.75;font-size:12px;margin-bottom:1
 a.btn{display:inline-block;text-decoration:none;box-sizing:border-box}
 #rslots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 4px}
 .rs{border-radius:12px;border:1.5px dashed var(--line);background:rgba(143,220,255,.07);padding:7px 2px;font-size:10px;font-weight:700;line-height:1.25}
-.rs i{display:block;font-style:normal;font-size:21px}.rs.f{border-style:solid;border-color:var(--kc,#8fdcff)}.rs span{display:block;font-size:8px;opacity:.6;font-weight:400}
+.rs i{display:block;font-style:normal;font-size:21px}.rs.f{border-style:solid;border-color:var(--kc,#779ef2)}.rs span{display:block;font-size:8px;opacity:.6;font-weight:400}
 #pick{background:rgba(3,6,14,.78)}#pklist{max-height:48vh;overflow:auto;display:grid;gap:6px;margin-bottom:8px;touch-action:pan-y}
 .pk{display:block;width:100%}.pk b{font-size:13px}.pk.cur{border-color:var(--ice);background:rgba(143,220,255,.2)}.pk em{font-style:normal;opacity:.7;font-size:10px;float:right}
 #ret{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #ffd166;border-radius:50%;box-shadow:0 0 12px #ffd166,inset 0 0 8px #ffd16688;display:none;pointer-events:none}
@@ -228,6 +228,8 @@ body.hudedit .hsel{outline:2px solid var(--gold)!important;box-shadow:0 0 16px v
 @media (orientation:portrait){#bLock,#bCyc{display:none!important}.b,.slot{opacity:.92}.slot .tm{font-size:calc(var(--u)*.34)}}
 @media (orientation:portrait){#tip{top:calc(env(safe-area-inset-top,0px) + 8px)!important}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Cinzel:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="niflheim-theme.css">
 </head><body>
 <div id="app">
  <div id="frame">
@@ -1629,7 +1631,7 @@ function fxSlash(e){if(e.rig&&e.rig.hero&&heroSlash(e))return;FZ=e.z||0;const co
 function fxShock(x,r){fxRing(x,.1,0xff7a5a,r||2.2,.45);fxDust(x,10)}
 function fxNum(t,d,mode){const v=new T.Vector3(t.x+fxR(-.35,.35),t.y+t.h,t.z||0).project(cam),el=document.createElement('div'),r=Math.min(1,d/Math.max(1,t.max||100));
  const big=r>.12||mode==='skill'&&r>.06,sz=Math.round(15+Math.min(20,r*130)+(mode==='skill'?3:0));
- const col=mode==='heal'?'#7dffb0':mode==='block'?'#8fdcff':mode==='skill'?'#ffc861':t===P?'#ff6a6a':'#fff4d6';
+ const col=mode==='heal'?'#7dffb0':mode==='block'?'#779ef2':mode==='skill'?'#ffc861':t===P?'#ff6a6a':'#fff4d6';
  el.className='dn'+(big?' big':'');el.textContent=(mode==='heal'?'+':mode==='block'?'🛡 ':mode==='skill'?'✦ ':'')+d+(big&&mode!=='heal'&&mode!=='block'?'!':'');
  el.style.cssText=`left:${(v.x*.5+.5)*FW()}px;top:${(-v.y*.5+.5)*FH()}px;color:${col};font-size:${sz}px;--dx:${Math.round(fxR(-26,26))}px`;$('fx').appendChild(el);setTimeout(()=>el.remove(),1000)}
 function fxHit(t,from,d,blk){const dir=Math.sign(t.x-from.x)||1,r=Math.min(1,d/Math.max(1,t.max||100)),cx=t.x-dir*t.bw*.4,cy=t.y+t.h*.55,sk=FX.skill;
@@ -1690,7 +1692,7 @@ function hurt(t,from,raw,kb){
 function startAtk(e){if(e.dash>0&&e.dash<ROLL_CANCEL&&e.dashD>.35&&e.rig&&e.rig.hero)e.dash=0;if(e.atk>0||e.stun>0||e.dash>0||e.tele>0||e.dead)return false;e.atk=e.atkDur;e.hit=false;e.vx+=ux(e)*2.2;e.vz+=uz(e)*2.2;if(PVP&&e===P)PVP.a++;return true}
 function strike(e){if(PVP){if(e!==P||PVP.phase!=='fight'||E.dead)return;fxSlash(e);Combat.strike(e);return}
  fxSlash(e);if(e===P&&P.beU>performance.now()&&!E.dead&&D1(E,P)<P.reach+1.1&&P.beS<5&&Math.random()<.75){P.beS++;for(let n=1;n<=3;n++)QS.fx.push({t:n,fn:()=>{if(n===3)P.beS--;if(!E.dead)hurt(E,P,P.beD,0)}})}Combat.strike(e)}
-function jump(e){if(e.dead||e.stun>0||e.jumps>=2)return;e.vy=(e.jumps?7.4:8.2)*(e.rig&&e.rig.hero?.784:1);e.jumps++;if(e.jumps===2)pop(e,'✦','#8fdcff')}
+function jump(e){if(e.dead||e.stun>0||e.jumps>=2)return;e.vy=(e.jumps?7.4:8.2)*(e.rig&&e.rig.hero?.784:1);e.jumps++;if(e.jumps===2)pop(e,'✦','#779ef2')}
 function dash(e,dir){if(e.dead||e.dashCd>0||e.stun>0||e.st<14||e.tele>0)return;const hr=e.rig&&e.rig.hero;{const m=dv(e,dir);e.rd=m;e.rfar=hr?ROLL_FAR:1;e.vx=m[0]*(hr?.1:15);e.vz=m[1]*(hr?.1:15)}e.inv=hr?.48:.3;e.dash=e.dashD=hr?HERO_ROLL:.3;e.dashCd=hr?.65:.75;e.st-=14;e.atk=0}
 function aoe(e){const ao=e.aoeX||1.4,cx=e.x+ux(e)*ao,cz=(e.z||0)+uz(e)*ao;FZ=cz;fxShock(cx,e.aoeR||2.2);foesOf(e).forEach(t=>{if(Math.hypot(t.x-cx,W3?t.z-cz:0)<(e.aoeR||2.2)&&t.y<.8)hurt(t,e,e.dmg*1.4*(e.hitMul||1),5)})}
 function spawnWave(e,i){i=i||0;const gl=e.kind==='giant_slime',a=(gl?2.6:1.5)+i*2.1,x=e.x+ux(e)*a,z=(e.z||0)+uz(e)*a,m=new T.Mesh(gl?new T.SphereGeometry(.4,10,8):new T.ConeGeometry(.3,.9,4),mat(gl?0x7dff5a:(e.wcol||0x9be4ff)));m.position.set(x,gl?.4:.35,z);m.rotation.set(0,W3?-e.ang:0,gl?0:(W3?-Math.PI/2:-e.face*Math.PI/2));scene.add(m);
@@ -1853,7 +1855,7 @@ const _hurt=hurt;hurt=function(t,from,raw,kb){
   if(P.dodge1>0){P.dodge1=0;pop(P,'DECOY!','#c9b6ff');return}
   if(P.evT>0&&Math.random()<P.evP){pop(P,'EVADE','#9dffd0');return}
   if(E.weakT>0)raw*=1-E.weakP;if(P.gT>0)raw*=1-P.gP;
-  if(P.barV>0){const a=Math.min(P.barV,raw);P.barV-=a;raw-=a;pop(P,'ABSORB','#8fdcff');if(raw<1)return}
+  if(P.barV>0){const a=Math.min(P.barV,raw);P.barV-=a;raw-=a;pop(P,'ABSORB','#779ef2');if(raw<1)return}
   P.hotT=0}
  if(t===E&&E.markT>0&&!PVP)raw*=1+E.markP;
  return _hurt(t,from,raw,kb)};
@@ -2030,7 +2032,7 @@ function castD(d,el){
  if(f.roulette){const el=['fire','ice','lightning','earth','wind'][Math.random()*5|0];f={...f,el,dmg:el==='earth'?Math.round(f.dmg*175/150):f.dmg};d={...d,fx:f};pop(P,el.toUpperCase(),'#ffd166')}
  switch(f.kind){
   case'strike':qsStrike(d);break;
-  case'barrier':P.barV=P.max*f.pct/100;P.barT=f.dur;pop(P,'BARRIER','#8fdcff');break;
+  case'barrier':P.barV=P.max*f.pct/100;P.barT=f.dur;pop(P,'BARRIER','#779ef2');break;
   case'bleedge':P.beU=performance.now()+f.dur*1000;P.beD=f.dmg;P.beS=0;pop(P,'BLEEDING EDGE','#e0485a');break;
   case'blind':Combat.foes(P).forEach(e=>{if(D1(e,P)<6){e.blindU=performance.now()+f.dur*1000;pop(e,'BLINDED','#ffffff')}});fxRing(P.x,P.y+.9,0xffffff,6,.5);break;
   case'flurry':P.flU=performance.now()+f.dur*1000;P.flMin=f.dmg_min;P.flMax=f.dmg;pop(P,'TAP FAST','#cfe9ff');break;
@@ -2052,7 +2054,7 @@ function qsDash(far){const dir=inp.mx?Math.sign(inp.mx):P.face,hr=P.rig&&P.rig.h
 /* ready screen + slot picker */
 function readyFor(j){Combat.pick=(j.player&&j.player.weapon_base)||'sword';window.HERO_WEAPON=Combat.pick;kind=j.foe.rig;const mn=MODEL_OF[kind];if(mn&&!MODELS.t[mn])loadModel(mn);spawn(kind);S='menu';show('menu',0);show('res',0);show('pad',0);show('hud',0);
  $('rd1').textContent=(j.boss?'Boss · ':'')+j.foe.name;$('rd2').textContent='Lv '+(j.player?j.player.level:'?')+' hero · foe HP '+j.foe.hp+' · '+(FOES[kind]?FOES[kind].tl:99)+'s time limit';readyDraw();show('ready',1)}
-function readyDraw(){const box=$('rslots');box.innerHTML='';QS.slots.forEach((d,i)=>{const b=document.createElement('button');b.className='rs'+(d?' f':'');if(d)b.dataset.kind=d.kind;b.style.setProperty('--kc',d?({strike:'#ff7a7a',heal:'#7dffb0',guard:'#8fdcff',buff:'#ffd166'}[d.kind]||'#c9b6ff'):'#8fdcff');
+function readyDraw(){const box=$('rslots');box.innerHTML='';QS.slots.forEach((d,i)=>{const b=document.createElement('button');b.className='rs'+(d?' f':'');if(d)b.dataset.kind=d.kind;b.style.setProperty('--kc',d?({strike:'#ff7a7a',heal:'#7dffb0',guard:'#779ef2',buff:'#ffd166'}[d.kind]||'#c9b6ff'):'#779ef2');
   b.innerHTML=d?`<i>${d.svg||d.icon}</i>${d.name.replace(/</g,'&lt;')}<span>${d.label} · ${d.cd}s</span>`:'<i>＋</i>Empty<span>tap to set</span>';b.onclick=()=>qsPick(i);box.appendChild(b)})}
 let pickI=0;
 function qsPick(i){if(Combat.def(P).skills.source!=='account'){toast(Combat.def(P).name+' skills are not defined yet');return}$('pkclear').hidden=false;document.querySelector('#pick .sub').textContent='Choose the skill for this slot';if(!DATA||!DATA.quick){toast('Open a battle link from Niflheim to set skills');return}pickI=i;$('pk1').textContent='Slot '+(i+1);const l=$('pklist');l.innerHTML='';
@@ -2172,7 +2174,7 @@ function pvpCast(i){const d=QS.slots[i];if(!d||!PVP||PVP.phase!=='fight'||S!=='f
 function pvpCastFx(e,k,f,name,mine){f=f||{};FZ=e.z||0;
   if(mine&&k==='dash'){doRush(f.far||8);return}if(mine&&k==='blink'){armBlink();return}if(mine&&f.behind)behind(P,E);
   if(k==='throw'&&Combat.id(e)==='dagger'){dagThrow(e,e===P?E:P);return}
- const col={guard:'#8fdcff',barrier:'#9fd0ff',buff:'#ffb86b',aura:'#ffb86b',heal:'#7dffb0',stamina:'#ffe28a',evade:'#d6c8ff',dodge:'#d6c8ff',dash:'#d6c8ff',blink:'#c9b6ff',swift:'#c9b6ff',counter:'#ffcf8f',parry:'#ffcf8f',berserk:'#ff8a6b',undying:'#ffe9a8',weaken:'#c8b6ff',slow:'#9fd0ff',root:'#b9f2a8',mark:'#ffb0b0'}[k]||'#ffd166';
+ const col={guard:'#779ef2',barrier:'#9fd0ff',buff:'#ffb86b',aura:'#ffb86b',heal:'#7dffb0',stamina:'#ffe28a',evade:'#d6c8ff',dodge:'#d6c8ff',dash:'#d6c8ff',blink:'#c9b6ff',swift:'#c9b6ff',counter:'#ffcf8f',parry:'#ffcf8f',berserk:'#ff8a6b',undying:'#ffe9a8',weaken:'#c8b6ff',slow:'#9fd0ff',root:'#b9f2a8',mark:'#ffb0b0'}[k]||'#ffd166';
  pop(e,name,col);
  if(DUEL_DMG.includes(k)){e.atk=e.atkDur;e.hit=!!mine;if(mine)fxSlash(e);fxRing(e.x,.25,0xffd9a0,2.4,.4)}
  else fxRing(e.x,.25,parseInt(col.slice(1),16),1.8,.45);
