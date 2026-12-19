@@ -18,7 +18,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focu
 .wrap{max-width:560px;margin:0 auto;padding:46px 10px calc(104px + env(safe-area-inset-bottom,0px))}
 /* top bar */
 .top{position:relative;width:min(560px,100%);margin:0 auto;height:calc(59px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 20px 0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(130,168,240,.3);border-radius:0 0 30px 30px;background:rgba(6,12,30,.62);z-index:3}
-.hamb{width:20px;height:22px;display:grid;align-content:center;gap:5px;text-decoration:none}.hamb i{display:block;height:2px;border-radius:2px;background:#9bb6e8}
+.hamb{width:44px;height:44px;padding:0;display:grid;align-content:center;justify-items:center;gap:5px;margin-left:-10px;text-decoration:none}.hamb i{display:block;width:20px;height:2px;border-radius:2px;background:#9bb6e8}
 .brand{display:flex;align-items:center;gap:10px;font:500 15px Cinzel,Georgia,serif;letter-spacing:.13em;color:#82b2f8;text-shadow:0 0 12px #4a86ff66}
 .me{position:relative;width:43px;height:43px}.me .av{width:43px;height:43px;border:2px solid #1d2c52;box-shadow:none;font-size:17px}.me:after{content:"";position:absolute;right:-1px;bottom:3px;width:13px;height:13px;border-radius:50%;background:#35d98a;border:2px solid #16264a}
 /* hero */
@@ -52,7 +52,7 @@ h2{margin:0;flex:1;font:500 16.5px var(--serif);letter-spacing:.035em;text-trans
 .inf{flex:1 1 100px;min-width:0}.nm{font-size:16.5px;font-weight:500;color:#f1f9fd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mt{font-size:13.5px;color:var(--meta);margin-top:3px}.cap{font-size:12.5px;font-style:italic;color:var(--cap);margin-top:4px}.list .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btns{display:flex;gap:11px;flex:none;margin-left:auto}.btns .btn{min-width:69px;padding:0 8px}
-.btn{height:34px;min-width:69px;padding:0 14px;border-radius:12px;border:1.5px solid #566896;background:#131a31;color:#e9f0ff;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center}
+.btn{white-space:nowrap;height:34px;min-width:69px;padding:0 14px;border-radius:12px;border:1.5px solid #566896;background:#131a31;color:#e9f0ff;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center}
 .btn.pri{border-color:#8ec9ff;background:linear-gradient(180deg,#2c4c98,#203d83);box-shadow:0 0 13px rgba(74,150,255,.6),inset 0 0 8px rgba(110,180,255,.28)}
 .btn.bad{border-color:#a64a63;background:rgba(80,24,44,.55)}.btn.sm{height:30px;min-width:0;padding:0 12px;font-size:14px;border-radius:10px}
 .btn[disabled]{opacity:.5;pointer-events:none}
@@ -67,7 +67,7 @@ h2{margin:0;flex:1;font:500 16.5px var(--serif);letter-spacing:.035em;text-trans
 .inl{display:flex;gap:10px;margin-top:14px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 /* bottom bar */
-.nav{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:min(560px,100%);height:calc(73px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);border:1px solid #26365f;border-bottom:0;border-radius:30px 30px 0 0;background:rgba(14,23,48,.9);display:grid;grid-template-columns:repeat(6,1fr);box-shadow:0 -8px 30px rgba(0,0,0,.5);z-index:8}
+.nav{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:min(560px,100%);height:calc(73px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);border:1px solid #26365f;border-bottom:0;border-radius:30px 30px 0 0;background:rgba(14,23,48,.9);display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 -8px 30px rgba(0,0,0,.5);z-index:8}
 .nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#5d75a9;text-decoration:none;font-size:13.5px}.nav svg{width:25px;height:25px}
 .nav a.on{color:#c3effe}.nav a.on svg{color:#6eaaff;filter:drop-shadow(0 0 7px #4c92ff)}
 .nav a.on:before{content:"";position:absolute;top:-1px;left:6%;right:6%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#6aa6ff,transparent);box-shadow:0 0 10px #4c92ff}
@@ -88,217 +88,216 @@ h2{margin:0;flex:1;font:500 16.5px var(--serif);letter-spacing:.035em;text-trans
 .gate{margin-top:40px;text-align:center}.gate .sec{padding:28px 18px}
 @media(max-width:410px){.list .cap{white-space:normal}.inf{flex-basis:120px}}
 @media(max-width:360px){.btn{min-width:60px;padding:0 10px;font-size:14.5px}.nm{font-size:15.5px}}
+
+.menu .p{padding:14px 16px}.menu a.p{color:inherit;text-decoration:none}.menu svg{width:22px;height:22px;color:#779ef2;flex:none}
+#msg{margin-top:6px}#msg .sec{text-align:center;padding:26px 16px}
 </style>
 </head>
 <body>
 <header class="top">
-    <a class="hamb" href="index.html" aria-label="Back to home"><i></i><i></i><i></i></a>
-    <div class="brand"><svg width="42" height="43" viewBox="0 0 42 43" fill="none" stroke="#9cc7ff" stroke-width="1.1" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px #4f8dff)"><path d="M21 1l3.200 14.300L38 21.500l-13.800 6.200L21 42l-3.200-14.300L4 21.500l13.800-6.200z" fill="#2a58a8" fill-opacity=".5"/><path d="M21 7l2.200 14.500L21 36l-2.200-14.500z" fill="#d8e8ff" fill-opacity=".85"/><path d="M7 21.500l14-2.200 14 2.200-14 2.200z" fill="#bcd6ff" fill-opacity=".6"/><circle cx="21" cy="21.500" r="3.600" fill="#eaf3ff"/><circle cx="21" cy="21.500" r="7.500" opacity=".6"/></svg>NIFLHEIM</div>
-    <div class="me"><div class="av" id="meAv">?</div></div>
-  </header>
-<div class="wrap">
+  <button class="hamb" id="menuBtn" aria-label="Menu" style="border:0;background:none"><i></i><i></i><i></i></button>
+  <div class="brand"><svg width="42" height="43" viewBox="0 0 42 43" fill="none" stroke="#9cc7ff" stroke-width="1.1" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px #4f8dff)"><path d="M21 1l3.200 14.300L38 21.500l-13.800 6.200L21 42l-3.200-14.300L4 21.500l13.800-6.200z" fill="#2a58a8" fill-opacity=".5"/><path d="M21 7l2.200 14.500L21 36l-2.200-14.500z" fill="#d8e8ff" fill-opacity=".85"/><path d="M7 21.500l14-2.200 14 2.200-14 2.200z" fill="#bcd6ff" fill-opacity=".6"/><circle cx="21" cy="21.500" r="3.600" fill="#eaf3ff"/></svg>NIFLHEIM</div>
+  <div class="me"><div class="av" id="meAv">?</div></div>
+</header>
 
+<main class="wrap">
   <section class="hero"><div class="row">
     <svg viewBox="0 0 66 50"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc6ff"/><stop offset="1" stop-color="#5f98ee"/></linearGradient></defs><g fill="url(#hg)"><circle cx="33" cy="12" r="10.500"/><path d="M13 50c0-14 8-22 20-22s20 8 20 22z"/><circle cx="10.500" cy="19" r="7.500"/><path d="M0 50c0-10 3.500-16 10-18 2 0 4 .8 5.500 2C10 38 8 43 8 50z"/><circle cx="55.500" cy="19" r="7.500"/><path d="M66 50c0-10-3.500-16-10-18-2 0-4 .8-5.500 2C56 38 58 43 58 50z"/></g></svg>
     <div><h1>Social</h1><p class="sub">Connect. Challenge. Duel.</p></div></div>
     <div class="rule">✦</div></section>
 
-  <div id="gate" class="gate" hidden><div class="sec"><h2 style="font-size:20px">Log in to continue</h2><p class="mt" style="margin:12px 0 18px">The Social Hall uses your Niflheim account.</p><a class="btn pri" href="index.html" style="text-decoration:none;display:inline-block">Go to login</a></div></div>
+  <div id="msg"><div class="sec"><p class="mt" id="msgtext">Loading…</p><button class="btn pri" id="retry" hidden style="margin-top:14px">Try again</button></div></div>
 
-  <div id="fail" class="gate" hidden><div class="sec"><h2 style="font-size:17px">Can’t load Social</h2><p class="mt" id="failmsg" style="margin:12px 0 18px"></p><button class="btn pri" id="retry">Try again</button></div></div>
-  <div id="main" hidden>
-    <nav class="tabs" aria-label="Social sections">
+  <div id="app" hidden>
+    <nav class="tabs">
       <button class="tab on" data-tab="friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6zM16 5a3.500 3.500 0 010 7M18 14c2 .7 3.500 2.600 4 6h-3"/></svg>Friends</button>
-      <button class="tab" data-tab="duels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4.500 4.500l11 11M19.500 4.500l-11 11M3 18l3 3M21 18l-3 3M2.500 21.500l4-4M21.500 21.500l-4-4"/></svg>Duels</button>
+      <button class="tab" data-tab="duels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M4.500 4.500l11 11M19.500 4.500l-11 11M3 18l3 3M21 18l-3 3M2.500 21.500l4-4M21.500 21.500l-4-4"/></svg>Duels</button>
       <button class="tab" data-tab="requests"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 5.500A1.500 1.500 0 013.500 4h17A1.500 1.500 0 0122 5.500V7l-10 6.500L2 7z"/><path d="M2 9.200l10 6.500 10-6.500V18.500a1.500 1.500 0 01-1.500 1.500h-17A1.500 1.500 0 012 18.500z"/></svg>Requests<span class="cnt" id="badge" hidden></span></button>
-          </nav>
-
-    <section class="view on" id="v-friends">
-      <div class="sec"><div class="sh"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="7.500" r="4"/><path d="M1.500 21c0-4.500 3-7 7.500-7s7.500 2.500 7.500 7z"/><path d="M19 4v6M16 7h6" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" fill="none"/></svg><h2>Friend Requests</h2><span class="pill" id="frp"></span></div><div id="frq"></div></div>
-      <div class="sec"><div class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M4.500 4.500l11 11M19.500 4.500l-11 11M3 18l3 3M21 18l-3 3M2.500 21.500l4-4M21.500 21.500l-4-4"/></svg><h2>Duel Requests</h2><span class="pill" id="drp"></span></div><div id="drq"></div></div>
-      <div class="sec"><div class="sh"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6zM16 5a3.500 3.500 0 010 7M18 14c2 .7 3.500 2.600 4 6h-3"/></svg><h2>Your Friends</h2><span class="pill g" id="onp"></span><button class="btn sm pri" id="addb" style="min-width:0">＋ Add</button></div>
-        <div id="fl"></div></div>
-      <div id="pl"></div>
-    </section>
-
-    <section class="view" id="v-duels"><div class="sec"><div class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l10 10M14 4L4 14M3 17l4 4M17 17l-4 4"/></svg><h2>Opponents</h2><span class="pill">Your record</span></div><div id="dl"></div></div><p class="lbl" style="text-transform:none;letter-spacing:0;font-size:13px">Fighting someone doesn’t make them a friend. Send a request from their card.</p></section>
-
-    <section class="view" id="v-requests">
-      <div class="sec"><div class="sh"><h2>Friend Requests</h2></div><div id="rf"></div></div>
-      <div class="sec"><div class="sh"><h2>Party Invitations</h2></div><div id="rp"></div></div>
-      <div class="sec"><div class="sh"><h2>Duel Requests</h2></div><div id="rd"></div></div>
-    </section>
-
-      </div>
-</div>
+    </nav>
+    <section class="view on" id="v-friends"></section>
+    <section class="view" id="v-duels"></section>
+    <section class="view" id="v-requests"></section>
+  </div>
+</main>
 
 <nav class="nav" aria-label="Main">
   <a href="index.html"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l9-8 9 8h-3v9h-5v-6h-2v6H6v-9z"/></svg>Home</a>
-  <a href="index.html?go=map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z" fill="currentColor"/></svg>Explore</a>
   <a class="on" href="social.html"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6zM16 5a3.500 3.500 0 010 7M18 14c2 .7 3.500 2.600 4 6h-3"/></svg>Social<span class="nb" id="nb" hidden></span></a>
-  <a href="ascension.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2l2.200 7.800L22 12l-7.800 2.200L12 22l-2.200-7.800L2 12l7.800-2.200z"/></svg>Ascension</a>
-  <a href="index.html?go=bestiary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5c4-1 7 0 10 2 3-2 6-3 10-2v14c-4-1-7 0-10 2-3-2-6-3-10-2zM12 7v14"/></svg>Bestiary</a>
-  <a href="index.html?go=inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2"/></svg>Inventory</a>
+  <a href="index.html?go=shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2"/></svg>Shop</a>
+  <a href="index.html?go=map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Map</a>
+  <a href="index.html?go=rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H3v2a4 4 0 004 4M17 6h4v2a4 4 0 01-4 4M12 14v4M8 20h8"/></svg>Rankings</a>
 </nav>
 <div class="toast" id="toast"></div>
 <div class="back" id="back"><div class="sheet" id="sheet"></div></div>
 
 <script>
-(function(){var API='https://ariel-bot-38kh.onrender.com',K='nif_token',of=window.fetch;
-window.fetch=function(u,o){o=o||{};var url=typeof u==='string'?u:((u&&u.url)||'');
- if(url.indexOf(API)===0){var t=null;try{t=localStorage.getItem(K)}catch(e){}
-  if(t){var h=new Headers(o.headers||{});h.set('Authorization','Bearer '+t);o.headers=h}}
- return of.call(this,u,o)}})();
-</script>
-<script>
 const API='https://ariel-bot-38kh.onrender.com/api/niflheim',$=id=>document.getElementById(id);
 let S=null,busy=false;
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const chev='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>';
-const date=t=>new Date(t*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-function toast(m,bad){const t=$('toast');t.textContent=m;t.className='toast'+(bad?' err':'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
-async function call(path,body){
-  let r;try{r=await fetch(API+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined)}
-  catch(e){throw Error('Can’t reach the server. Check your connection and try again.')}
-  if(r.status===401){$('main').hidden=true;$('fail').hidden=true;$('gate').hidden=false;throw Error('Not logged in.')}
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok||j.error)throw Error(j.error||(r.status===404?'The Social service isn’t on the server yet (404). The bot needs its latest update.':'The server hit an error ('+r.status+'). Try again in a moment.'));
-  return j}
-async function act(body){if(busy)return false;busy=true;try{const j=await call('/social/action',body);S=j.state;paint();toast(j.message||'Done');if(j.arena){toast('Opening the arena…');setTimeout(()=>location.href=j.arena,700)}return true}catch(e){toast(e.message,true);return false}finally{busy=false}}
-async function batch(list){busy=true;let ok=0;const bad=[];try{for(const b of list){try{const j=await call('/social/action',b);S=j.state;ok++}catch(e){bad.push(e.message)}}}finally{busy=false}paint();toast((ok?ok+' done':'')+(ok&&bad.length?' · ':'')+(bad.length?bad[0]+(bad.length>1?' (+'+(bad.length-1)+' more)':''):''),!ok&&bad.length>0)}
-async function load(){try{S=await call('/social');$('gate').hidden=true;$('fail').hidden=true;$('main').hidden=false;paint()}catch(e){if(e.message==='Not logged in.')return;if(!S){$('main').hidden=true;$('fail').hidden=false;$('failmsg').textContent=e.message}else toast(e.message,true)}}
-// avatars: fetched one by one, cached
-const AV=new Map(),queue=[];let running=0;
-function av(c,cls){return `<div class="av ${cls||''}" data-av="${c.has_avatar?esc(c.name):''}">${esc((c.name||'?').charAt(0).toUpperCase())}</div>`}
-function paintAv(){document.querySelectorAll('.av[data-av]').forEach(e=>{const n=e.dataset.av;if(!n)return;
-  if(AV.has(n)){const u=AV.get(n);if(u){e.style.backgroundImage='url("'+u+'")';e.textContent=''}}
-  else if(!queue.includes(n)){queue.push(n);pump()}})}
-function pump(){while(running<3&&queue.length){const n=queue.shift();running++;
-  call('/social/avatar?name='+encodeURIComponent(n)).then(j=>AV.set(n,j.avatar||null)).catch(()=>AV.set(n,null)).finally(()=>{running--;paintAv();pump()})}}
-// view helpers
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>show(b.dataset.tab));
-function show(id){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===id));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+id));history.replaceState(null,'','#'+id)}
-const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b?'<br>'+b:''}</div>`;
-const lvl=c=>`Level ${c.level} · ${esc(c.class)}`;
-const stat=c=>`<span class="on-t ${c.online?'':'off'}">${c.online?'Online':'Offline'}</span>`;
-const inB=r=>`<div class="btns"><button class="btn pri" data-r="accept" data-id="${r.id}">Accept</button><button class="btn" data-r="decline" data-id="${r.id}">Decline</button></div>`;
-const outB=r=>`<div class="btns"><button class="btn sm" data-r="cancel" data-id="${r.id}">Cancel</button></div>`;
-const row=(c,cap,right)=>`<div class="p">${av(c)}<div class="inf"><div class="nm">${esc(c.name)}</div><div class="mt">${lvl(c)}</div>${cap?`<div class="cap">${cap}</div>`:''}</div>${right||''}</div>`;
-const list=(a,c)=>a.length?`<div class="list ${c||''}">${a.join('')}</div>`:'';
 
+/* ---------- helpers ---------- */
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const when=t=>new Date(t*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const lvl=c=>`Level ${c.level} · ${esc(c.class)}`;
+const chev='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>';
+const status=c=>`<span class="on-t ${c.online?'':'off'}">${c.online?'Online':'Offline'}</span>`;
+const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b?'<br>'+b:''}</div>`;
+const list=(rows,cls)=>rows.length?`<div class="list ${cls||''}">${rows.join('')}</div>`:'';
+function toast(m,bad){const t=$('toast');t.textContent=m;t.className='toast'+(bad?' err':'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+function av(c,cls){return `<div class="av ${cls||''}" data-av="${c.has_avatar?esc(c.name):''}">${esc((c.name||'?')[0].toUpperCase())}</div>`}
+function row(c,cap,right){return `<div class="p">${av(c)}<div class="inf"><div class="nm">${esc(c.name)}</div><div class="mt">${lvl(c)}</div>${cap?`<div class="cap">${cap}</div>`:''}</div>${right||''}</div>`}
+function tap(c,key,sub){return `<button class="p tap" data-do="${key}" data-n="${esc(c.name)}">${av(c)}<div class="inf"><div class="nm">${esc(c.name)}</div><div class="mt">${sub||lvl(c)}</div></div>${c.online!==undefined&&key==='friend'?status(c):''}${chev}</button>`}
+
+/* ---------- talking to the bot ---------- */
+async function call(path,body){
+  const h={};try{const t=localStorage.getItem('nif_token');if(t)h.Authorization='Bearer '+t}catch(e){}
+  if(body)h['Content-Type']='application/json';
+  let r=null;
+  for(let i=0;i<6;i++){                                   // a sleeping free server answers 502/503/504 first
+    try{r=await fetch(API+path,{credentials:'include',headers:h,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined})}catch(e){r=null}
+    if(r&&![502,503,504].includes(r.status))break;
+    if(body)break;                                        // never repeat an action
+    if(!S)note('Waking the server… this can take up to a minute.');
+    await sleep(window.__wake||5000)}
+  if(!r)throw Error('Can’t reach the server. Check your connection.');
+  if(r.status===401){location.href='index.html';throw Error('login')}
+  const txt=await r.text();let j={};try{j=JSON.parse(txt)}catch(e){}
+  if(!r.ok||j.error)throw Error(j.error||'Server error '+r.status+(txt?' · '+txt.replace(/\s+/g,' ').slice(0,100):''));
+  return j}
+function note(m,retry){$('app').hidden=true;$('msg').hidden=false;$('msgtext').textContent=m;$('retry').hidden=!retry}
+async function load(){
+  try{S=await call('/social');$('msg').hidden=true;$('app').hidden=false;paint()}
+  catch(e){if(e.message==='login')return;if(S)toast(e.message,true);else note(e.message,true)}}
+async function act(body){
+  if(busy)return false;busy=true;
+  try{const j=await call('/social/action',body);S=j.state;paint();toast(j.message||'Done');
+    if(j.arena){toast('Opening the arena…');setTimeout(()=>location.href=j.arena,700)}return true}
+  catch(e){if(e.message!=='login')toast(e.message,true);return false}
+  finally{busy=false}}
+
+/* ---------- avatars (loaded one by one, cached) ---------- */
+const AV=new Map(),Q=[];let run=0;
+function avatars(){document.querySelectorAll('.av[data-av]').forEach(e=>{const n=e.dataset.av;if(!n)return;
+  if(AV.has(n)){const u=AV.get(n);if(u){e.style.backgroundImage='url("'+u+'")';e.textContent=''}}
+  else if(!Q.includes(n)){Q.push(n);pump()}})}
+function pump(){while(run<3&&Q.length){const n=Q.shift();run++;
+  call('/social/avatar?name='+encodeURIComponent(n)).then(j=>AV.set(n,j.avatar||null)).catch(()=>AV.set(n,null)).finally(()=>{run--;avatars();pump()})}}
+
+/* ---------- screens ---------- */
 function paint(){
-  if(!S)return;const R=S.requests;
-  const inN=R.friend_in.length+R.party_in.length+R.duel_in.length;
+  const R=S.requests,inN=R.friend_in.length+R.party_in.length+R.duel_in.length;
   [$('badge'),$('nb')].forEach(b=>{b.hidden=!inN;b.textContent=inN});
   $('meAv').outerHTML=av(S.me).replace('class="av ','id="meAv" class="av ');
-  // Friends tab
-  $('frp').textContent=R.friend_in.length+' pending';
-  $('frq').innerHTML=list(R.friend_in.map(r=>row(r,'Sent you a friend request',inB(r))))||empty('No pending requests');
-  $('drp').textContent=R.duel_in.length+' pending';
-  $('drq').innerHTML=list([...R.duel_in.map(r=>row(r,'Challenged you to a duel',`<div class="btns"><button class="btn pri" data-d="accept">Accept</button><button class="btn" data-d="decline">Decline</button></div>`)),
-    ...R.duel_missed.map(r=>`<button class="p tap miss" data-missed="${esc(r.name)}">${av(r,'sil')}<div class="inf"><div class="nm">Missed</div><div class="mt">${esc(r.name)} · Level ${r.level}</div><div class="cap">Challenge expired · ${date(r.at)}</div></div>${chev}</button>`)])||empty('No duel requests','Challenge someone with .duel @player');
-  const on=S.friends.filter(f=>f.online).length;
-  $('onp').textContent=S.friends.length?on+' online':S.friends.length+'/'+S.limits.friend_cap;$('onp').hidden=!S.friends.length;
-  $('fl').innerHTML=list(S.friends.map(f=>`<button class="p tap" data-prof="${esc(f.name)}">${av(f)}<div class="inf"><div class="nm">${esc(f.name)}</div><div class="mt">${lvl(f)}</div></div>${stat(f)}${chev}</button>`),'sm')||empty('No friends yet','Tap ＋ Add to find players.');
-  // Duels tab
-  $('dl').innerHTML=list(S.duels.map(d=>{
-    const rel=d.relation==='none'?`<button class="btn sm pri" data-add="${esc(d.name)}">Send Friend Request</button>`:`<span class="pill">${{friend:'Friends',sent:'Request sent',incoming:'Wants to add you'}[d.relation]}</span>`;
-    return `<div><button class="p tap" data-opp="${esc(d.name)}">${av(d)}<div class="inf"><div class="nm">${esc(d.name)}</div><div class="mt">${lvl(d)}</div><div class="cap">Last fought ${date(d.last)}</div></div>${chev}</button>
-    <div class="p" style="padding-top:0"><div class="nums"><div><b class="w">${d.wins}</b><small>WINS</small></div><div><b class="l">${d.losses}</b><small>LOSSES</small></div><div><b class="d">${d.draws}</b><small>DRAWS</small></div><div><b>${d.total}</b><small>TOTAL</small></div></div><div style="margin-left:auto">${rel}</div></div>
-    <div class="hist">${d.history.map(h=>`<div class="hr"><span class="${h.r==='W'?'w':h.r==='L'?'l':'d'}">${h.r==='W'?'Victory':h.r==='L'?'Defeat':'Draw'}</span><span class="mt">${date(h.at)}</span></div>`).join('')}</div></div>`}))||empty('No duels yet','Challenge someone with .duel @player');
-  // Requests tab
-  const sec=(t,a)=>a.length?`<div class="lbl" style="margin-top:0">${t}</div>`+list(a):'';
-  $('rf').innerHTML=sec('Received',R.friend_in.map(r=>row(r,'',inB(r))))+sec('Sent',R.friend_out.map(r=>row(r,'Awaiting response',outB(r))))||empty('Nothing pending');
-  $('rp').innerHTML=sec('Received',R.party_in.map(r=>row(r,'Invites you to '+esc(r.party||'a party'),inB(r))))+sec('Sent',R.party_out.map(r=>row(r,'Awaiting response',outB(r))))||empty('No party invitations');
-  $('rd').innerHTML=sec('Pending',R.duel_in.map(r=>row(r,'Challenged you to a duel',`<div class="btns"><button class="btn pri" data-d="accept">Accept</button><button class="btn" data-d="decline">Decline</button></div>`)))+sec('Sent',R.duel_out.map(r=>row(r,'Awaiting response','')))+sec('Missed',R.duel_missed.map(r=>row(r,'Expired · '+date(r.at),'')))||empty('No duel requests');
-  // Party tab
-  const P=S.party;
-  if(!P){$('pl').innerHTML=`<div class="sec"><div class="sh"><h2>Your Party</h2></div>${empty('You aren’t in a party','Create one, then invite friends or anyone you’ve fought.')}<div class="acts" style="justify-content:center"><button class="btn pri" id="pc">＋ Create Party</button></div></div>`;$('pc').onclick=()=>partySheet('create')}
-  else{const L=P.is_leader;
-    $('pl').innerHTML=`<div class="sec"><div class="sh"><h2>${esc(P.name)}</h2><span class="pill">${P.members.length}/${S.limits.party_max}</span></div>
-    ${list(P.members.map(m=>`<button class="p tap" data-mem="${esc(m.name)}">${av(m)}<div class="inf"><div class="nm">${esc(m.name)}</div><div class="mt">${lvl(m)}</div>${m.leader?'<div class="cap" style="color:#a9ceff;font-style:normal">♛ Leader</div>':''}</div>${stat(m)}${chev}</button>`))}
-    ${P.open_invites?`<p class="cap" style="margin:10px 4px 0">${P.open_invites} invite${P.open_invites>1?'s':''} waiting for a reply</p>`:''}
-    <div class="acts">${L?'<button class="btn pri" id="pi">＋ Invite Players</button>':''}<button class="btn" id="pv">Leave Party</button>${L?'<button class="btn bad" id="pd">Disband</button>':''}</div></div>`;
-    $('pv').onclick=()=>sheet('Leave this party?','You’ll leave '+P.name+'.','Leave',()=>act({action:'party_leave'}));
-    if(L){$('pd').onclick=()=>sheet('Disband party?','This dissolves the party for every member.','Disband',()=>act({action:'party_disband'}));
-      $('pi').onclick=()=>partySheet('invite')}}
-  paintAv();
-  const h=location.hash.slice(1);if(!paint.once){if(['friends','duels','requests'].includes(h))show(h);else if(h==='party'){show('friends');setTimeout(()=>$('pl').scrollIntoView({behavior:'smooth'}),150)}}paint.once=1;
+  const sec=(icon,title,pill,body)=>`<div class="sec"><div class="sh">${icon}<h2>${title}</h2>${pill||''}</div>${body}</div>`;
+  const I={friend:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="7.500" r="4"/><path d="M1.500 21c0-4.500 3-7 7.500-7s7.500 2.500 7.500 7z"/><path d="M19 4v6M16 7h6" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" fill="none"/></svg>',
+    duel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M4.500 4.500l11 11M19.500 4.500l-11 11M3 18l3 3M21 18l-3 3M2.500 21.500l4-4M21.500 21.500l-4-4"/></svg>',
+    people:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6zM16 5a3.500 3.500 0 010 7M18 14c2 .7 3.500 2.600 4 6h-3"/></svg>',
+    party:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/></svg>'};
+  const yesNo=(k,id)=>`<div class="btns"><button class="btn pri" data-do="${k}" data-id="${id||''}" data-v="accept">Accept</button><button class="btn" data-do="${k}" data-id="${id||''}" data-v="decline">Decline</button></div>`;
+  const cancel=r=>`<div class="btns"><button class="btn sm" data-do="respond" data-id="${r.id}" data-v="cancel">Cancel</button></div>`;
+  const incoming=(a,cap,k)=>a.map(r=>row(r,cap(r),yesNo(k,r.id)));
+  const missed=R.duel_missed.map(r=>`<button class="p tap miss" data-do="missed" data-n="${esc(r.name)}">${av(r,'sil')}<div class="inf"><div class="nm">Missed</div><div class="mt">${esc(r.name)} · Level ${r.level}</div><div class="cap">Challenge expired · ${when(r.at)}</div></div>${chev}</button>`);
+
+  /* Friends tab */
+  const on=S.friends.filter(f=>f.online).length,P=S.party,L=P&&P.is_leader;
+  $('v-friends').innerHTML=
+    sec(I.friend,'Friend Requests',`<span class="pill">${R.friend_in.length} pending</span>`,
+        list(incoming(R.friend_in,()=>'Sent you a friend request','respond'))||empty('No pending requests'))+
+    sec(I.duel,'Duel Requests',`<span class="pill">${R.duel_in.length} pending</span>`,
+        list([...R.duel_in.map(r=>row(r,'Challenged you to a duel',yesNo('duel'))),...missed])||empty('No duel requests','Challenge someone with .duel @player'))+
+    sec(I.people,'Your Friends',(S.friends.length?`<span class="pill g">${on} online</span>`:'')+'<button class="btn sm pri" data-do="addfriend" style="min-width:0">＋ Add</button>',
+        list(S.friends.map(f=>tap(f,'friend')),'sm')||empty('No friends yet','Tap ＋ Add to find players.'))+
+    sec(I.party,P?esc(P.name):'Your Party',P?`<span class="pill">${P.members.length}/${S.limits.party_max}</span>`:'',
+        P?list(P.members.map(m=>`<button class="p tap" data-do="member" data-n="${esc(m.name)}">${av(m)}<div class="inf"><div class="nm">${esc(m.name)}</div><div class="mt">${lvl(m)}${m.leader?' · ♛ Leader':''}</div></div>${status(m)}${chev}</button>`),'sm')+
+          `<div class="acts">${L?'<button class="btn pri" data-do="partyinv">＋ Invite Players</button>':''}<button class="btn" data-do="leave">Leave</button>${L?'<button class="btn bad" data-do="disband">Disband</button>':''}</div>`
+         :empty('You aren’t in a party','Create one, then invite friends or anyone you’ve fought.')+'<div class="acts" style="justify-content:center"><button class="btn pri" data-do="partynew">＋ Create Party</button></div>');
+
+  /* Duels tab */
+  $('v-duels').innerHTML=sec(I.duel,'Opponents','<span class="pill">Your record</span>',
+    list(S.duels.map(d=>`<button class="p tap" data-do="opp" data-n="${esc(d.name)}">${av(d)}<div class="inf"><div class="nm">${esc(d.name)}</div><div class="mt">${lvl(d)}</div><div class="cap">${d.wins}W · ${d.losses}L · ${d.draws}D · last ${when(d.last)}</div></div>${chev}</button>`))||empty('No duels yet','Challenge someone with .duel @player'));
+
+  /* Requests tab */
+  const grp=(t,a)=>a.length?`<div class="lbl" style="margin-top:0">${t}</div>`+list(a):'';
+  $('v-requests').innerHTML=
+    sec(I.friend,'Friend Requests','',(grp('Received',incoming(R.friend_in,()=>'','respond'))+grp('Sent',R.friend_out.map(r=>row(r,'Awaiting response',cancel(r)))))||empty('Nothing pending'))+
+    sec(I.party,'Party Invitations','',(grp('Received',incoming(R.party_in,r=>'Invites you to '+esc(r.party||'a party'),'respond'))+grp('Sent',R.party_out.map(r=>row(r,'Awaiting response',cancel(r)))))||empty('No party invitations'))+
+    sec(I.duel,'Duel Requests','',(grp('Pending',R.duel_in.map(r=>row(r,'Challenged you to a duel',yesNo('duel'))))+grp('Sent',R.duel_out.map(r=>row(r,'Awaiting response','')))+grp('Missed',missed))||empty('No duel requests'));
+  avatars();
 }
-// bottom sheet (profile + confirmations)
-function openSheet(html){$('sheet').innerHTML=html;$('back').classList.add('on')}
+function show(id){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===id));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+id));history.replaceState(null,'','#'+id)}
+
+/* ---------- pop-ups ---------- */
+function openSheet(h){$('sheet').innerHTML=h;$('back').classList.add('on');avatars()}
 function closeSheet(){$('back').classList.remove('on')}
 $('back').onclick=e=>{if(e.target===$('back'))closeSheet()};
-function sheet(t,p,yes,fn){openSheet(`<h3>${esc(t)}</h3><p class="mt" style="margin:8px 0 0">${esc(p)}</p><div class="acts"><button class="btn" id="sn">Cancel</button><button class="btn bad" id="sy">${esc(yes)}</button></div>`);$('sn').onclick=closeSheet;$('sy').onclick=()=>{closeSheet();fn()}}
-function profile(name){const f=S.friends.find(x=>x.name===name);if(!f)return;const d=S.duels.find(x=>x.name===name);
-  openSheet(`${av(f)}<h3>${esc(f.name)}</h3><div class="mt">${lvl(f)}</div><div style="margin-top:8px">${stat(f).replace('class="on-t','style="justify-content:center" class="on-t')}</div>
-  ${d?`<div class="nums" style="justify-content:center;margin-top:16px"><div><b class="w">${d.wins}</b><small>WINS</small></div><div><b class="l">${d.losses}</b><small>LOSSES</small></div><div><b class="d">${d.draws}</b><small>DRAWS</small></div><div><b>${d.total}</b><small>TOTAL</small></div></div>`:'<p class="mt" style="margin-top:14px">No duels with this player yet.</p>'}
-  <div class="acts"><button class="btn pri" id="pp">Invite to Party</button><button class="btn bad" id="pr">Remove</button><button class="btn" id="pc2">Close</button></div>
-  <p class="cap" style="margin-top:12px">Challenge them with .duel @${esc(f.name)} on WhatsApp.</p>`);paintAv();
-  $('pc2').onclick=closeSheet;$('pp').onclick=()=>{closeSheet();act({action:'party_invite',name})};
-  $('pr').onclick=()=>sheet('Remove friend?','Remove '+name+' from your friends. Your duel history stays.','Remove',()=>act({action:'friend_remove',name}))}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.r)act({action:'respond',id:b.dataset.id,response:b.dataset.r});
-  else if(b.dataset.d)act({action:'duel_'+b.dataset.d});
-  else if(b.dataset.add)act({action:'friend_add',name:b.dataset.add});
-  else if(b.dataset.prof)profile(b.dataset.prof);
-  else if(b.dataset.kick)sheet('Remove member?',b.dataset.kick+' will be removed from the party.','Kick',()=>act({action:'party_kick',name:b.dataset.kick}));
-  else if(b.dataset.xfer)sheet('Transfer leadership?',b.dataset.xfer+' becomes the party leader.','Transfer',()=>act({action:'party_transfer',name:b.dataset.xfer}))});
+const grab='<div class="grab"></div>';
+function confirm_(t,p,yes,fn){openSheet(`${grab}<h3>${esc(t)}</h3><p class="mt" style="margin-top:8px">${esc(p)}</p><div class="acts"><button class="btn" id="x1">Cancel</button><button class="btn bad" id="x2">${esc(yes)}</button></div>`);$('x1').onclick=closeSheet;$('x2').onclick=()=>{closeSheet();fn()}}
+function card(c,more){return `${av(c)}<h3>${esc(c.name)}</h3><div class="mt">${lvl(c)}</div>${more||''}`}
+function record(d){return `<div class="nums" style="justify-content:center;margin-top:16px"><div><b class="w">${d.wins}</b><small>WINS</small></div><div><b class="l">${d.losses}</b><small>LOSSES</small></div><div><b class="d">${d.draws}</b><small>DRAWS</small></div><div><b>${d.total}</b><small>TOTAL</small></div></div>`+
+  list(d.history.map(h=>`<div class="p" style="justify-content:space-between;padding:9px 14px"><span class="${h.r==='W'?'w':h.r==='L'?'l':'d'}">${h.r==='W'?'Victory':h.r==='L'?'Defeat':'Draw'}</span><span class="mt">${when(h.at)}</span></div>`))}
+const sx=(a,n,label,cls)=>`<button class="btn ${cls||''}" data-sx="${a}" data-n="${esc(n)}">${label}</button>`;
+const closeBtn='<button class="btn" id="cl">Close</button>';
+const wire=()=>{const c=$('cl');if(c)c.onclick=closeSheet};
 
-// ===== popup sheets =====
-const pillOf=r=>({friend:'Friends',sent:'Request sent',incoming:'Wants to add you'}[r]||'');
-function card(c,extra){return `${av(c)}<h3>${esc(c.name)}</h3><div class="mt">${lvl(c)}</div>${extra||''}`}
-function recBlock(d){return `<div class="nums" style="justify-content:center;margin-top:16px"><div><b class="w">${d.wins}</b><small>WINS</small></div><div><b class="l">${d.losses}</b><small>LOSSES</small></div><div><b class="d">${d.draws}</b><small>DRAWS</small></div><div><b>${d.total}</b><small>TOTAL</small></div></div>
-  <div class="list" style="margin-top:14px">${d.history.map(h=>`<div class="p" style="justify-content:space-between;padding:9px 14px"><span class="${h.r==='W'?'w':h.r==='L'?'l':'d'}">${h.r==='W'?'Victory':h.r==='L'?'Defeat':'Draw'}</span><span class="mt">${date(h.at)}</span></div>`).join('')}</div>`}
-function oppSheet(name){const d=S.duels.find(x=>x.name===name);if(!d)return;
-  openSheet(`<div class="grab"></div>${card(d,recBlock(d))}<div class="acts">${d.relation==='none'?`<button class="btn pri" data-sx="friend_add" data-n="${esc(name)}">Send Friend Request</button>`:`<span class="pill">${pillOf(d.relation)}</span>`}<button class="btn" data-sx="party_invite" data-n="${esc(name)}">Invite to Party</button><button class="btn" id="cl">Close</button></div><p class="cap" style="margin-top:12px">Rematch with .duel @${esc(name)} on WhatsApp.</p>`);paintAv();$('cl').onclick=closeSheet}
-function missedSheet(name){const r=S.requests.duel_missed.find(x=>x.name===name);if(!r)return;const fr=S.friends.some(f=>f.name===name);
-  openSheet(`<div class="grab"></div>${card(r,`<p class="cap" style="margin-top:12px">Challenge expired · ${date(r.at)}</p><p class="mt" style="margin-top:6px">They challenged you but the invite ran out before you answered. Send .duel @${esc(name)} on WhatsApp to challenge them back.</p>`)}<div class="acts">${fr?'':`<button class="btn pri" data-sx="friend_add" data-n="${esc(name)}">Send Friend Request</button>`}<button class="btn" id="cl">Close</button></div>`);paintAv();$('cl').onclick=closeSheet}
-function memSheet(name){const P=S.party,m=P&&P.members.find(x=>x.name===name);if(!m)return;const L=P.is_leader;
-  openSheet(`<div class="grab"></div>${card(m,`<div style="margin-top:8px">${m.leader?'<span class="pill">♛ Leader</span> ':''}${stat(m).replace('class="on-t','style="justify-content:center" class="on-t')}</div>`)}<div class="acts">${L&&!m.me?`<button class="btn pri" id="xf">♛ Make Leader</button><button class="btn bad" id="kk">Kick</button>`:''}<button class="btn" id="cl">Close</button></div>`);paintAv();$('cl').onclick=closeSheet;
-  if(L&&!m.me){$('xf').onclick=()=>sheet('Transfer leadership?',name+' becomes the party leader.','Transfer',()=>act({action:'party_transfer',name}));$('kk').onclick=()=>sheet('Remove member?',name+' will be removed from the party.','Kick',()=>act({action:'party_kick',name}))}}
-// Add friend: suggestions (people you've fought) + live search
-let aq;function addSheet(){
-  const sug=S.duels.filter(d=>d.relation==='none');
-  openSheet(`<div class="grab"></div><h3>Add Friend</h3><p class="mt" style="margin-top:6px">${S.friends.length}/${S.limits.friend_cap} friends</p><input class="t" id="aq" type="search" placeholder="Search players by name" autocomplete="off" maxlength="24"><div id="ab"></div>`);
-  const draw=(title,arr)=>{$('ab').innerHTML=arr.length?`<div class="lbl">${title}</div><div class="list">${arr.join('')}</div>`:empty(title==='Results'?'No players found':'Search for a player above','Type at least 2 letters.');paintAv()};
-  const sugRows=sug.map(d=>`<div class="p">${av(d)}<div class="inf"><div class="nm">${esc(d.name)}</div><div class="mt">${lvl(d)}</div></div><button class="btn sm pri" data-sx="friend_add" data-n="${esc(d.name)}">Add</button></div>`);
-  sug.length?draw('People you’ve fought',sugRows):draw('Search',[]);
-  $('aq').oninput=()=>{clearTimeout(aq);const v=$('aq').value.trim();if(v.length<2){sug.length?draw('People you’ve fought',sugRows):draw('Search',[]);return}
-    aq=setTimeout(async()=>{try{const j=await call('/social/search?q='+encodeURIComponent(v));draw('Results',j.players.map(p=>`<div class="p">${av(p)}<div class="inf"><div class="nm">${esc(p.name)}</div><div class="mt">${lvl(p)}</div></div>${p.friend?'<span class="pill">Friends</span>':`<button class="btn sm pri" data-sx="friend_add" data-n="${esc(p.name)}">Add</button>`}</div>`))}catch(e){}},300)}}
-// Create / invite party: pick from friends, opponents or search
-let PS=null,pq;
-function partySheet(mode){const P=S.party,max=S.limits.party_max;
-  const taken=new Set([...(P?P.members.map(m=>m.name):[S.me.name]),...S.requests.party_out.map(r=>r.name)]);
-  const slots=mode==='create'?max-1:max-P.members.length-P.open_invites;
-  if(slots<=0){toast('Your party is full.',true);return}
-  PS={mode,slots,taken,sel:new Set(),res:null};
-  openSheet(`<div class="grab"></div><h3>${mode==='create'?'Create Party':'Invite Players'}</h3><p class="mt" style="margin-top:6px"><span id="psl"></span></p>${mode==='create'?'<input class="t" id="pn" placeholder="Party name (optional)" maxlength="24">':''}<input class="t" id="pq" type="search" placeholder="Search any player" autocomplete="off" maxlength="24"><div id="psb"></div><div class="foot"><button class="btn pri w100" id="pgo"></button></div>`);
-  $('pq').oninput=()=>{clearTimeout(pq);const v=$('pq').value.trim();if(v.length<2){PS.res=null;psDraw();return}
-    pq=setTimeout(async()=>{try{PS.res=(await call('/social/search?q='+encodeURIComponent(v))).players;psDraw()}catch(e){}},300)};
-  $('pgo').onclick=psGo;psDraw()}
-function psDraw(){const p=PS;if(!p)return;
-  const ok=c=>!p.taken.has(c.name),seen=new Set();
-  const row=c=>{if(seen.has(c.name))return'';seen.add(c.name);return `<div class="p pk ${p.sel.has(c.name)?'sel':''}" data-pk="${esc(c.name)}">${av(c)}<div class="inf"><div class="nm">${esc(c.name)}</div><div class="mt">${lvl(c)}</div></div><span class="ck"></span></div>`};
-  let h='';
-  if(p.res){const r=p.res.filter(ok).map(row).join('');h=r?`<div class="lbl">Results</div><div class="list">${r}</div>`:empty('No players found')}
-  else{const f=S.friends.filter(ok).map(row).join(''),o=S.duels.filter(ok).map(row).join('');
-    h=(f?`<div class="lbl">Friends</div><div class="list">${f}</div>`:'')+(o?`<div class="lbl">Previous opponents</div><div class="list">${o}</div>`:'')||empty('No one to invite yet','Use the search above to find any player.')}
-  $('psb').innerHTML=h;paintAv();psFoot()}
-function psFoot(){const p=PS,n=p.sel.size;$('psl').textContent=`Pick up to ${p.slots} · ${n} selected`;const b=$('pgo');
-  b.textContent=p.mode==='create'?(n?`Create Party & Invite ${n}`:'Create Party'):`Send ${n||''} Invite${n===1?'':'s'}`.replace('Send  ','Send ');b.disabled=p.mode==='invite'&&!n}
-async function psGo(){const p=PS,names=[...p.sel];closeSheet();PS=null;
-  const list=[];if(p.mode==='create')list.push({action:'party_create',name:($('pn')||{}).value||''});
-  names.forEach(n=>list.push({action:'party_invite',name:n}));await batch(list)}
-$('addb').onclick=addSheet;
-document.addEventListener('click',async e=>{const t=e.target;
-  const pk=t.closest('[data-pk]');if(pk&&PS){const n=pk.dataset.pk;if(PS.sel.has(n))PS.sel.delete(n);else if(PS.sel.size<PS.slots)PS.sel.add(n);else toast('No more party slots.',true);pk.classList.toggle('sel',PS.sel.has(n));psFoot();return}
-  const sx=t.closest('[data-sx]');if(sx){const ok=await act({action:sx.dataset.sx,name:sx.dataset.n});if(ok)sx.outerHTML='<span class="pill">Sent</span>';return}
-  const b=t.closest('button');if(!b)return;
-  if(b.dataset.opp)oppSheet(b.dataset.opp);else if(b.dataset.missed)missedSheet(b.dataset.missed);else if(b.dataset.mem)memSheet(b.dataset.mem)});
-$('retry').onclick=load;
-load();setInterval(()=>{if(!document.hidden&&!busy&&!$('main').hidden&&!$('back').classList.contains('on'))load()},20000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+const SHEETS={
+  menu(){const L=[['Profile','index.html?go=profile'],['Character','character.html'],['Ascension','index.html?go=ascension'],['Skills','index.html?go=skills'],['Inventory','index.html?go=inventory'],['Bestiary','index.html?go=bestiary'],['Weapons','index.html?go=weapons'],['PShop','index.html?go=pshop']];
+    openSheet(`${grab}<h3>Menu</h3><div class="list menu">${L.map(l=>`<a class="p" href="${l[1]}"><div class="inf"><div class="nm">${l[0]}</div></div>${chev}</a>`).join('')}</div>`)},
+  friend(b){const f=S.friends.find(x=>x.name===b.dataset.n),d=S.duels.find(x=>x.name===b.dataset.n);if(!f)return;
+    openSheet(`${grab}${card(f,`<div style="margin-top:8px">${status(f).replace('class="on-t','style="justify-content:center" class="on-t')}</div>${d?record(d):'<p class="mt" style="margin-top:14px">No duels with this player yet.</p>'}`)}<div class="acts">${sx('party_invite',f.name,'Invite to Party','pri')}<button class="btn bad" id="rm">Remove</button>${closeBtn}</div><p class="cap" style="margin-top:12px">Challenge them with .duel @${esc(f.name)} on WhatsApp.</p>`);wire();
+    $('rm').onclick=()=>confirm_('Remove friend?','Remove '+f.name+'. Your duel history stays.','Remove',()=>act({action:'friend_remove',name:f.name}))},
+  opp(b){const d=S.duels.find(x=>x.name===b.dataset.n);if(!d)return;
+    const rel=d.relation==='none'?sx('friend_add',d.name,'Send Friend Request','pri'):`<span class="pill">${{friend:'Friends',sent:'Request sent',incoming:'Wants to add you'}[d.relation]}</span>`;
+    openSheet(`${grab}${card(d,record(d))}<div class="acts">${rel}${sx('party_invite',d.name,'Invite to Party')}${closeBtn}</div><p class="cap" style="margin-top:12px">Rematch with .duel @${esc(d.name)} on WhatsApp.</p>`);wire()},
+  missed(b){const r=S.requests.duel_missed.find(x=>x.name===b.dataset.n);if(!r)return;const fr=S.friends.some(f=>f.name===r.name);
+    openSheet(`${grab}${card(r,`<p class="cap" style="margin-top:12px">Challenge expired · ${when(r.at)}</p><p class="mt" style="margin-top:6px">Their invite ran out before you answered. Send .duel @${esc(r.name)} on WhatsApp to challenge them back.</p>`)}<div class="acts">${fr?'':sx('friend_add',r.name,'Send Friend Request','pri')}${closeBtn}</div>`);wire()},
+  member(b){const P=S.party,m=P&&P.members.find(x=>x.name===b.dataset.n);if(!m)return;
+    openSheet(`${grab}${card(m,`<div style="margin-top:8px">${m.leader?'<span class="pill">♛ Leader</span> ':''}${status(m).replace('class="on-t','style="justify-content:center" class="on-t')}</div>`)}<div class="acts">${P.is_leader&&!m.me?'<button class="btn pri" id="xf">♛ Make Leader</button><button class="btn bad" id="kk">Kick</button>':''}${closeBtn}</div>`);wire();
+    if(P.is_leader&&!m.me){$('xf').onclick=()=>confirm_('Transfer leadership?',m.name+' becomes the leader.','Transfer',()=>act({action:'party_transfer',name:m.name}));$('kk').onclick=()=>confirm_('Remove member?',m.name+' leaves the party.','Kick',()=>act({action:'party_kick',name:m.name}))}},
+  addfriend(){const sug=S.duels.filter(d=>d.relation==='none');
+    const rows=a=>a.length?`<div class="list" style="margin-top:12px">${a.join('')}</div>`:empty('Type at least 2 letters');
+    const line=(p,btn)=>`<div class="p">${av(p)}<div class="inf"><div class="nm">${esc(p.name)}</div><div class="mt">${lvl(p)}</div></div>${btn}</div>`;
+    const start=()=>$('ab').innerHTML=sug.length?`<div class="lbl">People you’ve fought</div>`+rows(sug.map(d=>line(d,sx('friend_add',d.name,'Add','sm pri')))):empty('Search for a player');
+    openSheet(`${grab}<h3>Add Friend</h3><p class="mt" style="margin-top:6px">${S.friends.length}/${S.limits.friend_cap} friends</p><input class="t" id="aq" type="search" placeholder="Search players by name" maxlength="24" autocomplete="off"><div id="ab"></div>`);start();
+    let t;$('aq').oninput=()=>{clearTimeout(t);const v=$('aq').value.trim();if(v.length<2)return start();
+      t=setTimeout(async()=>{try{const j=await call('/social/search?q='+encodeURIComponent(v));$('ab').innerHTML=j.players.length?rows(j.players.map(p=>line(p,p.friend?'<span class="pill">Friends</span>':sx('friend_add',p.name,'Add','sm pri')))):empty('No players found');avatars()}catch(e){}},300)}},
+  party(mode){const P=S.party,max=S.limits.party_max,slots=mode==='create'?max-1:max-P.members.length-P.open_invites;
+    if(slots<=0)return toast('Your party is full.',true);
+    const taken=new Set([...(P?P.members.map(m=>m.name):[S.me.name]),...S.requests.party_out.map(r=>r.name)]),sel=new Set();let found=null;
+    openSheet(`${grab}<h3>${mode==='create'?'Create Party':'Invite Players'}</h3><p class="mt" style="margin-top:6px" id="cnt"></p>${mode==='create'?'<input class="t" id="pn" placeholder="Party name (optional)" maxlength="24">':''}<input class="t" id="pq" type="search" placeholder="Search any player" maxlength="24" autocomplete="off"><div id="pb"></div><div class="foot"><button class="btn pri w100" id="go"></button></div>`);
+    const pick=c=>`<div class="p pk ${sel.has(c.name)?'sel':''}" data-pk="${esc(c.name)}">${av(c)}<div class="inf"><div class="nm">${esc(c.name)}</div><div class="mt">${lvl(c)}</div></div><span class="ck"></span></div>`;
+    const draw=()=>{const seen=new Set(),ok=c=>!taken.has(c.name)&&!seen.has(c.name)&&seen.add(c.name);
+      const grp=(t,a)=>{const r=a.filter(ok).map(pick).join('');return r?`<div class="lbl">${t}</div><div class="list">${r}</div>`:''};
+      $('pb').innerHTML=found?(grp('Results',found)||empty('No players found')):(grp('Friends',S.friends)+grp('Previous opponents',S.duels))||empty('No one to invite yet','Use the search above.');
+      $('cnt').textContent=`Pick up to ${slots} · ${sel.size} selected`;const g=$('go');g.disabled=mode==='invite'&&!sel.size;
+      g.textContent=mode==='create'?(sel.size?`Create Party & Invite ${sel.size}`:'Create Party'):`Send ${sel.size||''} Invite${sel.size===1?'':'s'}`.replace('Send  ','Send ');avatars()};
+    $('pb').onclick=e=>{const k=e.target.closest('[data-pk]');if(!k)return;const n=k.dataset.pk;
+      if(sel.has(n))sel.delete(n);else if(sel.size<slots)sel.add(n);else return toast('No more party slots.',true);draw()};
+    let t;$('pq').oninput=()=>{clearTimeout(t);const v=$('pq').value.trim();if(v.length<2){found=null;return draw()}
+      t=setTimeout(async()=>{try{found=(await call('/social/search?q='+encodeURIComponent(v))).players;draw()}catch(e){}},300)};
+    $('go').onclick=async()=>{const names=[...sel],list=[];if(mode==='create')list.push({action:'party_create',name:($('pn')||{}).value||''});names.forEach(n=>list.push({action:'party_invite',name:n}));
+      closeSheet();let ok=0,bad='';for(const b of list){try{const j=await call('/social/action',b);S=j.state;ok++}catch(e){bad=bad||e.message}}paint();toast(bad&&!ok?bad:ok+' done'+(bad?' · '+bad:''),bad&&!ok)};
+    draw()}
+};
+
+/* ---------- one click handler for everything ---------- */
+const DO={
+  respond:b=>act({action:'respond',id:b.dataset.id,response:b.dataset.v}),
+  duel:b=>act({action:'duel_'+b.dataset.v}),
+  addfriend:()=>SHEETS.addfriend(),partynew:()=>SHEETS.party('create'),partyinv:()=>SHEETS.party('invite'),
+  friend:b=>SHEETS.friend(b),opp:b=>SHEETS.opp(b),missed:b=>SHEETS.missed(b),member:b=>SHEETS.member(b),
+  leave:()=>confirm_('Leave this party?','You’ll leave '+S.party.name+'.','Leave',()=>act({action:'party_leave'})),
+  disband:()=>confirm_('Disband party?','This dissolves it for every member.','Disband',()=>act({action:'party_disband'}))};
+document.addEventListener('click',async e=>{
+  const x=e.target.closest('[data-sx]');
+  if(x){if(await act({action:x.dataset.sx,name:x.dataset.n}))x.outerHTML='<span class="pill">Sent</span>';return}
+  const b=e.target.closest('[data-do]');if(b&&DO[b.dataset.do])DO[b.dataset.do](b);
+  const t=e.target.closest('.tab');if(t)show(t.dataset.tab)});
+$('menuBtn').onclick=()=>SHEETS.menu();
+$('retry').onclick=()=>{note('Loading…');load()};
+const h0=location.hash.slice(1);if(['duels','requests'].includes(h0))setTimeout(()=>show(h0));
+load();
+setInterval(()=>{if(!document.hidden&&!busy&&S&&!$('back').classList.contains('on'))load()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S)load()});
 </script>
 </body>
 </html>

@@ -485,6 +485,7 @@ body.sh #sheet{transform:none}
 .sn .sbody{padding:10px 12px;border-radius:12px;background:rgba(10,20,32,.7);border:1px solid rgba(119,158,242,.12)}
 .sn.owned .sbody{border-color:color-mix(in srgb,var(--rc) 45%,transparent)}
 .sn{padding-bottom:12px;animation:ascIn .45s both}
+#splash{display:grid;place-items:center}.splash{text-align:center}.splash-mark{font:600 30px Cinzel,Georgia,serif;letter-spacing:.3em;color:#bbd8fc;text-shadow:0 0 22px rgba(74,134,255,.55);animation:sp 1.8s ease-in-out infinite}.splash-mark span{color:#779ef2}.splash-msg{margin-top:14px;font-size:14px;color:#7c97d5;min-height:20px}@keyframes sp{50%{opacity:.55}}
 </style><style>
 .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px}.qa button{background:linear-gradient(160deg,#1b2a4a,#0e1526);color:#e8f4ff;border:1px solid #33527d;border-radius:14px;padding:12px 4px;font-weight:600}.qa i{display:block;font-size:26px;font-style:normal}
 #v-char{padding:12px;color:#e8f4ff}.chead,.csec{background:#111a2e;border:1px solid #2b4269;border-radius:14px;padding:12px;margin-bottom:10px}.chead h1{margin:0}.cbar{position:relative;background:#080c17;border-radius:8px;overflow:hidden;margin:6px 0;height:20px}.cbar b{position:absolute;inset:0 auto 0 0;opacity:.75}.cbar span{position:relative;z-index:1;display:block;font-size:12px;line-height:20px;padding-left:8px}
@@ -510,7 +511,8 @@ body.sh #sheet{transform:none}
 <div class="snow" id="snow"></div>
 
 <!-- LOGIN -->
-<div class="scene active" id="login">
+<div class="scene active" id="splash"><div class="splash"><div class="splash-mark">NIFL<span>HEIM</span></div><div class="splash-msg" id="splashmsg"></div></div></div>
+<div class="scene" id="login">
  <div class="eyebrow">NIFLHEIM // SYSTEM ACCESS</div>
  <div class="auth-title">ADVENTURER <span>LOGIN</span></div>
  <div class="card auth">
@@ -831,7 +833,18 @@ $('form').addEventListener('submit',async e=>{
   if(window.nifClearState)window.nifClearState();enter(r.j.username||username,true);
  }catch(x){btn.disabled=false;btn.textContent=old;err.textContent='Server unreachable. It may be waking up, try again in a moment.'}
 });
-api('/api/auth/me').then(r=>{if(r.ok&&r.j.username)enter(r.j.username,false)}).catch(()=>{});
+(async function bootAuth(){
+ // Ask the server who is signed in BEFORE showing anything. Only a clear "not signed in" shows the login form;
+ // a sleeping server (5xx / no answer) keeps the splash and retries instead of dumping people on the login page.
+ for(let i=0;i<7;i++){
+  try{const r=await api('/api/auth/me');
+   if(r.ok&&r.j.username){enter(r.j.username,false);return}
+   if(r.status<500){scene('login');return}}catch(e){}
+  $('splashmsg').textContent='Waking the server…';
+  await new Promise(res=>setTimeout(res,5000));
+ }
+ scene('login');$('lerr').textContent='Server is slow to wake. Try logging in again in a moment.';
+})();
 let wp=0;const pgs=[...document.querySelectorAll('.pg')],dts=[...document.querySelectorAll('#dots button')];
 function showPage(i){wp=i;pgs.forEach((p,j)=>p.classList.toggle('show',j===i));dts.forEach((d,j)=>d.classList.toggle('on',j===i));$('wnext').textContent=i===pgs.length-1?'Begin Your Journey':'Continue'}
 function openWelcome(n){showPage(0);const w=$('welcome');w.classList.remove('on-w');scene('welcome');void w.offsetWidth;w.classList.add('on-w')}
@@ -1006,7 +1019,7 @@ function ascOpen(t){
 document.querySelectorAll('#ascHub .atile').forEach(b=>b.onclick=()=>ascOpen(b.dataset.t));
 $('ascBack').onclick=()=>ascOpen();
 // ?go=profile|classes|skills|bestiary links from WhatsApp
-window.nifGo=g=>{if(g==='profile'||g==='stats')statsOpen();else if(g==='ascension')ascOpen();else if(g==='classes'||g==='class')ascOpen('classes');else if(g==='skills')ascOpen('skills');else if(g==='ctree')ascOpen('ctree');else if(g==='library'||g==='compendium')ascOpen('library');else if(g==='weapons'||g==='weapon'){tab('weapons');window.wepOpen&&window.wepOpen()}else if(g==='bestiary'){$('bestBtn').click()}else if(g==='inventory'||g==='bag'){$('invBtn').click()}else if(g==='social'||g==='friends'||g==='party'){location.href='social.html'+(g==='party'?'#party':'')}else if(g==='pshop'||g==='market'){tab('pshop');window.pshopOpen&&window.pshopOpen()}};
+window.nifGo=g=>{if(g==='profile'||g==='stats')statsOpen();else if(g==='ascension')ascOpen();else if(g==='classes'||g==='class')ascOpen('classes');else if(g==='skills')ascOpen('skills');else if(g==='ctree')ascOpen('ctree');else if(g==='library'||g==='compendium')ascOpen('library');else if(g==='weapons'||g==='weapon'){tab('weapons');window.wepOpen&&window.wepOpen()}else if(g==='bestiary'){$('bestBtn').click()}else if(g==='inventory'||g==='bag'){$('invBtn').click()}else if(g==='social'||g==='friends'||g==='party'){location.href='social.html'+(g==='party'?'#party':'')}else if(g==='shop'){tab('shop')}else if(g==='rank'||g==='ranking'||g==='rankings'){tab('rank')}else if(g==='home'){scene('home')}else if(g==='pshop'||g==='market'){tab('pshop');window.pshopOpen&&window.pshopOpen()}};
 $('statsBtn').onclick=()=>{drawer(false);statsOpen()};$('ascBtn').onclick=()=>{drawer(false);ascOpen()};
 // Explore: find a wild fight; the arena only appears once a fight starts
 const FOES=[{n:'Frost Wolf',lv:11},{n:'Rival Knight',lv:13},{n:'Ice Wraith',lv:12}];
