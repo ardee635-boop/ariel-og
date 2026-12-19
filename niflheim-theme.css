@@ -27,9 +27,9 @@
 /* ---- the castle, full screen, with the reference's light/dark banding ---- */
 html{background:var(--nif-bg)!important}
 body{background:none!important;color:var(--text);font-family:var(--nif-serif);-webkit-font-smoothing:antialiased}
-body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+body:before{content:"";position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none;transform:translateZ(0);will-change:transform;
   background:
-   linear-gradient(180deg,rgba(101,119,175,.30) 0,rgba(101,119,175,.16) 22%,rgba(5,9,22,.40) 36%,rgba(5,9,22,.52) 54%,rgba(5,9,22,.45) 74%,rgba(5,9,22,.03) 88%,transparent 100%),
+   linear-gradient(180deg,rgba(101,119,175,.30) 0,rgba(101,119,175,.16) 22%,rgba(5,9,22,.30) 36%,rgba(5,9,22,.38) 54%,rgba(5,9,22,.34) 74%,rgba(5,9,22,.03) 88%,transparent 100%),
    url("https://i.ibb.co/4RgXfQ2s/Niflheim-Background.jpg") center/cover no-repeat,
    url("niflheim-bg.jpg") center/cover no-repeat,var(--nif-bg)}
 .snow{opacity:.35}.corner{display:none!important}
@@ -37,7 +37,6 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 /* ---- panels: glass with a glowing edge ---- */
 .card,.status,.card-face,.stats-rect,.badge-tile,.atile,.portal,.panel,.pn,.box,.nif .hero,.nif .card{
   background:var(--nif-glass)!important;border:1px solid var(--nif-line)!important;border-radius:22px!important;
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   box-shadow:0 0 18px rgba(60,100,200,.16),0 8px 26px rgba(1,5,15,.4),inset 0 0 30px rgba(42,95,192,.07)!important}
 .card:before,.card:after,.card-face:before,.card-face:after,.status:before,.status:after{display:none!important}
 .stats-rect,.badge-tile{border-radius:16px!important;background:var(--nif-row)!important}
@@ -67,8 +66,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#8ec9ff!import
 .tab-btn.active{color:#e1f5fc!important;border-bottom-color:#8ec9ff!important}
 
 /* ---- bottom ribbon: flush to the screen edge, rounded top, glowing active mark ---- */
-.ribbon{border:1px solid #26365f!important;border-bottom:0!important;border-radius:30px 30px 0 0!important;background:rgba(14,23,48,.9)!important;
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 -8px 30px rgba(0,0,0,.5)!important;padding-top:12px!important}
+.ribbon{border:1px solid #26365f!important;border-bottom:0!important;border-radius:30px 30px 0 0!important;background:rgba(14,23,48,.9)!important;box-shadow:0 -8px 30px rgba(0,0,0,.5)!important;padding-top:12px!important}
 .ribbon .item{font-family:var(--nif-serif)!important;font-size:13.5px!important;color:#5d75a9;position:relative;padding-bottom:12px}
 .ribbon .item svg{width:25px!important;height:25px!important}
 .ribbon .item.active{color:#c3effe!important}
@@ -78,7 +76,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#8ec9ff!import
 .ribbon .badge{background:var(--nif-red)!important;color:#fff!important;font-family:var(--nif-serif)}
 
 /* ---- drawer, toast, rows ---- */
-#drawer{background:rgba(8,14,32,.84)!important;border-right:1px solid var(--nif-line)!important;border-radius:0 26px 26px 0;backdrop-filter:blur(14px)}
+#drawer{background:rgba(8,14,32,.9)!important;border-right:1px solid var(--nif-line)!important;border-radius:0 26px 26px 0}
 .di{font-family:var(--nif-serif)!important;font-size:16px!important;border-bottom:1px solid rgba(100,138,220,.16)!important;text-transform:none!important}
 .di svg{color:#779ef2!important}.di.out2{font-family:var(--nif-serif)!important;border-radius:12px!important}
 .dh{border-bottom:1px solid rgba(100,138,220,.2)!important}
