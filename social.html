@@ -299,5 +299,6 @@ load();
 setInterval(()=>{if(!document.hidden&&!busy&&S&&!$('back').classList.contains('on'))load()},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S)load()});
 </script>
+<script src="/precache.js" defer></script>
 </body>
 </html>
