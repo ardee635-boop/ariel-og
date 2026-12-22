@@ -649,7 +649,7 @@ function slime(sc,big){
   /* pulsing aura on the ground */
   const au=new T.Mesh(new T.RingGeometry(1.05,1.22,40),new T.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.35,side:2,depthWrite:false}));au.rotation.x=-Math.PI/2;au.position.y=.04;au.userData.skip=1;g.add(au);r.aura=au}
  return r}
-const makeRig1=k=>k==='ai'?humanoid(ST.R,ST.hd):k==='slime'?slime():k==='giant_slime'?slime(2.7,1):boss();
+const makeRig1=k=>k==='p'?humanoid(ST.P,ST.hd):k==='ai'?humanoid(ST.R,ST.hd):k==='slime'?slime():k==='giant_slime'?slime(2.7,1):boss();
 /* ---------- glTF models: Niflheim Boar, Obsidian Crystal Golem, Crypt Knight (tiny skinned-mesh loader, no extra libraries) ----------
    Each file loads only when a fight needs it, so a slime fight never downloads the 3 MB of models. If a file fails, the built-in rig is used. */
 const MODELS={d:{},p:{},t:{}};
@@ -952,20 +952,10 @@ async function heroGet(u){const url=new URL(u,location.href).href;let c=null,r=n
  if(!/\.gz\?/.test(u))return r;
  const b=await r.arrayBuffer(),h=new Uint8Array(b,0,2);if(h[0]!==31||h[1]!==139)return new Response(b);
  return new Response(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
-/* compressed model first; the plain one for old phones or a bad saved copy */
-async function heroBytes(){const get=async u=>{const r=await heroGet(u);if(!r.ok)throw new Error(u+' '+r.status);const b=await r.arrayBuffer();if(b.byteLength<20||new DataView(b).getUint32(0,true)!==0x46546C67||new DataView(b).getUint32(8,true)!==b.byteLength)throw new Error(u+' is damaged');return b};
- if(typeof DecompressionStream==='function')try{return await get('models/hero.glb.gz?v=16')}catch(x){console.warn('compressed hero failed',x);
-  try{await(await caches.open('niflheim-assets')).delete(new URL('models/hero.glb.gz?v=16',location.href).href)}catch(_){}}
- try{return await get('models/hero.glb?v=17')}catch(x){try{await(await caches.open('niflheim-assets')).delete(new URL('models/hero.glb?v=17',location.href).href)}catch(_){}throw x}}
-/* full-screen cover until the hero is ready: there is no stand-in model, so nothing can start without it */
-function heroGate(err){let g=$('heroGate');if(HERO.ok){if(g)g.remove();return}
- if(!g){g=document.createElement('div');g.id='heroGate';g.style.cssText='position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#0b1220;color:#eaf4ff;font:600 17px system-ui,sans-serif';document.body.appendChild(g)}
- g.textContent=err?'Your hero could not load: '+err:'Loading your hero…';
- if(err){const b=document.createElement('button');b.className='btn';b.textContent='Try again';b.onclick=()=>location.reload();g.appendChild(b)}}
 function loadHero(){
  if(HERO.p)return HERO.p;
  return HERO.p=Promise.race([
-  heroBytes().then(bin=>{
+  heroGet('models/hero.glb.gz?v=16').then(r=>{if(!r.ok)throw new Error('hero.glb '+r.status);return r.arrayBuffer()}).then(bin=>{
    const jl=new DataView(bin).getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,jl))),bo=28+jl;
    const TY={5126:Float32Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array},NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
    const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],Ty=TY[a.componentType],n=NC[a.type],size=n*Ty.BYTES_PER_ELEMENT,st=v.byteStride||size,o=bo+(v.byteOffset||0)+(a.byteOffset||0),tight=st===size,out=tight?new Ty(bin.slice(o,o+a.count*size)):new Ty(a.count*n);
@@ -980,7 +970,7 @@ function loadHero(){
     for(const[n,gn]of[['Jog',{thigh:1.25,calf:1.1,upperarm:1.15}],['Run',{thigh:1.45,calf:1.18,upperarm:1.3}],['Sprint',{thigh:1.6,calf:1.2,upperarm:1.4}]])if(clips[n])heroAmp(clips[n],J,gn);
     Object.assign(HERO,{J,g,geo,clips,tex,box:g.boundingBox,ibm:acc(J.skins[0].inverseBindMatrices).array,speed:{},ok:1})})})}),
   new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),60000))
- ]).catch(x=>{console.warn('hero model failed',x);HERO.err=(x&&x.message)||String(x)}).then(()=>{HERO.done=1;[P,...AIS()].forEach(e=>e&&(e.rk||e.kind)==='p'&&reskin(e));heroGate(HERO.ok?null:HERO.err||'unknown error')})}
+ ]).catch(x=>{console.warn('hero model failed, using the built-in knight',x);try{toast('Hero model failed: '+(x&&x.message||x))}catch(_){}}).then(()=>{HERO.done=1;[P,...AIS()].forEach(e=>e&&(e.rk||e.kind)==='p'&&reskin(e))})}
 
 /* which clip plays for what */
 /* attack pools: the hero picks by combo step and situation, never the same clip twice running */
@@ -1062,13 +1052,13 @@ function heroRig(H){
   const wx=e.x,wz=e.z||0;let spd=lx===null?0:Math.hypot(wx-lx,wz-lz)/dt;lx=wx;lz=wz;if(spd>45)spd=0;vsm+=(spd/s-vsm)*Math.min(1,dt*14);
   const ty=e.dash>0&&e.dashD>.35&&e.rd?-Math.atan2(e.rd[1],e.rd[0]):(W3?-e.ang:(e.face>0?0:Math.PI));
   if(yaw===null)yaw=ty;yaw+=Math.atan2(Math.sin(ty-yaw),Math.cos(ty-yaw))*Math.min(1,dt*(e.dash>0?40:16));spin=e.loopT>0&&e.loopSpin?spin+dt*17:0;r.yaw=yaw+spin;
-  const w=Combat.id(e),S=HERO_SET[w]||HERO_SET.sword,dead=e.dead,hvy=e.heavyT>0,lp=e.loopT>0,lpp=lp?(e.loopD-e.loopT)/e.loopD*(e.loopN||3):0;
+  const w=Combat.id(e),dead=e.dead,hvy=e.heavyT>0,lp=e.loopT>0,lpp=lp?(e.loopD-e.loopT)/e.loopD*(e.loopN||3):0;
   const rolling=!dead&&e.dash>0&&e.dashD>.35,atk=!dead&&(ap>=0||hvy||lp),air=e.y>.03,DF=Combat.def(e),NH=DF.normal.steps.length;
   arm(w);
   if(atk&&!wasAtk)hitK=(clock-lastEnd<DF.normal.window&&hitK>0)?hitK%NH+1:1;if(lp)hitK=1+Math.floor(lpp)%NH;if(!atk&&wasAtk)lastEnd=clock;wasAtk=atk;
   if(air){if(airT===0)launch=Math.max(5,e.vy);airT+=dt;landT=.22}else{airT=0;landT-=dt}
   if(saved)bones.forEach((b,i)=>b.quaternion.copy(saved[i]));
-  const PL=HERO_POOL[w]||HERO_POOL.sword,idle=(HERO_SET[w]||HERO_SET.sword),an=e.anim,sk=an&&HERO_SKILL[an.id]&&!dead?HERO_SKILL[an.id].split(' '):null;
+  const PL=HERO_POOL[w]||HERO_POOL.sword,idle={idle:{sword:'Idle_Sword',dagger:'Idle_Daggers',bow:'Bow_Idle',staff:'Staff_Idle'}[w]||'Idle_Sword'},an=e.anim,sk=an&&HERO_SKILL[an.id]&&!dead?HERO_SKILL[an.id].split(' '):null;
   const die=hold1('die',dead,HERO_REACT.die),hurt=hold1('hurt',e.stun>0,HERO_REACT.hurt),blk=hold1('block',!!e.blk,PL.block);
   const slot=air&&PL.air?'air':hvy?'heavy':vsm>e.spd/s*.7&&PL.run?'run':!PL.mid||hitK<=1?'open':hitK>=NH?'end':'mid';
   if(!atk||lp||hitK!==latch.hit){latch.atk=null;latch.hit=hitK}
@@ -1095,11 +1085,9 @@ function heroRig(H){
  r.upd({x:0,z:0,y:0,vy:0,dash:0,dead:false,ang:0,face:1,stun:0,blk:false,pulse:0},.016,0,0,-1);lx=null;
  return r}
 
-/* empty placeholder while the hero loads: draws nothing */
-const noRig=()=>({g:new T.Group(),glb:1,upd(){}});
-const makeRig=k=>MODEL_OF[k]?modelRig(k):k==='p'?(HERO.ok&&heroSafe()||noRig()):makeRig1(k);
-function heroSafe(){try{return heroRig(1.45)}catch(x){console.error('hero rig failed',x);HERO.ok=0;HERO.err=x.message;heroGate(x.message);return null}}
-heroGate();loadHero();
+const makeRig=k=>MODEL_OF[k]?modelRig(k):(k==='p'&&HERO.ok?(heroSafe()||makeRig1(k)):makeRig1(k));
+function heroSafe(){try{return heroRig(1.45)}catch(x){console.error('hero rig failed, using the built-in knight',x);HERO.ok=0;return null}}
+loadHero();
 function animGlb(e,dt){
  const r=e.rig;
  const mv=(Math.abs(e.mx)+Math.abs(e.mz||0))>.1&&e.y<=0&&e.stun<=0&&!e.dead?1:0,ap=e.atk>0?1-e.atk/e.atkDur:-1;
@@ -1617,7 +1605,7 @@ async function qsSave(i,id){try{const r=await fetch(API_BASE+'/api/niflheim/aren
   if(!r.ok||j.error){toast(j.error||'Could not save');return}DATA.quick=j;QS.slots=j.slots.slice();qsBuild();readyDraw();show('pick',0);toast(j.message||'Saved')}catch(e){toast('Server unreachable')}}
 $('pkclear').onclick=()=>qsSave(pickI,null);$('pkx').onclick=()=>show('pick',0);
 $('go').onclick=()=>{show('ready',0);start(kind)};
-function start(k){if(!HERO.done){loadHero().then(()=>start(k));return}if(!HERO.ok)return;const mn=MODEL_OF[k];if(mn&&!MODELS.t[mn]){toast('Loading model…');loadModel(mn).then(()=>start(k));return}spawn(k);CS.on=0;tl=(W3&&WV)?420:FOES[k].tl;S='fight';show('menu',0);show('res',0);show('styles',0);show('sdesc',0);show('hud',1);show('pad',1);$('mode').textContent='Vs '+E.n+(W3&&MODE!=='solo'&&MODE!=='wave'&&!TICKET?' · '+MODE+'v'+MODE:'');pop({x:0,y:1.2,h:1},'FIGHT!','#ffd166');if(E.boss){shake=.5;E.mt=1.1;pop({x:0,y:2.6,h:1},'⚠ BOSS · '+E.n,'#ff9a5a')}}
+function start(k){if(!HERO.done){toast('Loading hero…');loadHero().then(()=>start(k));return}const mn=MODEL_OF[k];if(mn&&!MODELS.t[mn]){toast('Loading model…');loadModel(mn).then(()=>start(k));return}spawn(k);CS.on=0;tl=(W3&&WV)?420:FOES[k].tl;S='fight';show('menu',0);show('res',0);show('styles',0);show('sdesc',0);show('hud',1);show('pad',1);$('mode').textContent='Vs '+E.n+(W3&&MODE!=='solo'&&MODE!=='wave'&&!TICKET?' · '+MODE+'v'+MODE:'');pop({x:0,y:1.2,h:1},'FIGHT!','#ffd166');if(E.boss){shake=.5;E.mt=1.1;pop({x:0,y:2.6,h:1},'⚠ BOSS · '+E.n,'#ff9a5a')}}
 function toMenu(){PVP=null;$('again').style.display='';$('back').style.display='';S='menu';show('hud',0);show('pad',0);show('res',0);show('menu',1);show('styles',1);show('sdesc',1);spawn(kind);inp.mx=0;inp.my=0;inp.blk=false}
 const API_BASE='https://ariel-bot-38kh.onrender.com';
 let DATA=null,TICKET=new URLSearchParams(location.search).get('t');
@@ -1639,7 +1627,7 @@ async function pvpInfo(){const r=await fetch(API_BASE+'/api/niflheim/duel/'+enco
  if(r.status===401){location.replace('index.html?world=niflheim&duel='+encodeURIComponent(DUELTOK));return null}
  if(!r.ok){toast(j.error||'Duel unavailable');return null}return j}
 async function pvpBoot(){document.body.classList.add('srv');show('menu',0);
- try{await loadHero();if(!HERO.ok)return;const j=await pvpInfo();if(j)pvpStart(j)}catch(e){toast('Could not reach the server')}}
+ try{await Promise.race([loadHero(),new Promise(r=>setTimeout(r,6000))]);const j=await pvpInfo();if(j)pvpStart(j)}catch(e){toast('Could not reach the server')}}
 function pvpStart(j){
  PROJ=[];kill(P);AIS().forEach(x=>{kill(x);x.tg&&x.tg.remove()});kill(E);WV&&WV.boss&&kill(WV.boss);waves.forEach(w=>scene.remove(w.m));waves=[];kind='pvp';
  P=ent('p',{hp:j.you.max_hp,dmg:j.you.damage,spd:5.5,reach:2.2,h:1.45,bw:.4});
