@@ -968,6 +968,7 @@ function loadHero(){
     const g=geo(J.meshes[0].primitives[0]);g.computeBoundingBox();
     const clips={};for(const a of J.animations){const tr=a.channels.map(c=>{const s=a.samplers[c.sampler],rot=c.target.path==='rotation';return new (rot?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack)('n'+c.target.node+(rot?'.quaternion':'.position'),acc(s.input).array,flt(acc(s.output)))});clips[a.name]=new T.AnimationClip(a.name,-1,tr)}
     for(const[n,gn]of[['Jog',{thigh:1.25,calf:1.1,upperarm:1.15}],['Run',{thigh:1.45,calf:1.18,upperarm:1.3}],['Sprint',{thigh:1.6,calf:1.2,upperarm:1.4}]])if(clips[n])heroAmp(clips[n],J,gn);
+    for(const n in clips)if(/^(SW|RG|FG|MG|A0)\d/.test(n))heroAmp(clips[n],J,{pelvis:1.2,spine_01:1.35,spine_02:1.35,chest:1.4,upperarm:1.25,forearm:1.15});
     Object.assign(HERO,{J,g,geo,clips,tex,box:g.boundingBox,ibm:acc(J.skins[0].inverseBindMatrices).array,speed:{},ok:1})})})}),
   new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),60000))
  ]).catch(x=>{console.warn('hero model failed, using the built-in knight',x);try{toast('Hero model failed: '+(x&&x.message||x))}catch(_){}}).then(()=>{HERO.done=1;[P,...AIS()].forEach(e=>e&&(e.rk||e.kind)==='p'&&reskin(e))})}
@@ -993,6 +994,37 @@ function heroAmp(clip,J,gains){for(const t of clip.tracks){const[id,prop]=t.name
  const v=t.values,m=[0,0,0,0];for(let i=0;i<v.length;i+=4){const sg=v[i]*v[0]+v[i+1]*v[1]+v[i+2]*v[2]+v[i+3]*v[3]<0?-1:1;for(let k=0;k<4;k++)m[k]+=sg*v[i+k]}
  const M=new T.Quaternion(...m).normalize(),Mi=M.clone().invert(),q=new T.Quaternion();
  for(let i=0;i<v.length;i+=4){q.set(v[i],v[i+1],v[i+2],v[i+3]).premultiply(Mi);if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);const h=Math.acos(Math.min(1,q.w)),sn=Math.sin(h);if(sn>1e-4){const f=Math.sin(h*g)/sn;q.set(q.x*f,q.y*f,q.z*f,Math.cos(h*g))}q.premultiply(M);v[i]=q.x;v[i+1]=q.y;v[i+2]=q.z;v[i+3]=q.w}}}
+
+/* body layer for every hero motion: smooth handover between clips, plus hips and legs that step into each strike (feet solved by two-bone IK) */
+function heroBody(node,inner,bones){
+ const pel=node('pelvis'),legs=['l','r'].map(k=>[node('thigh_'+k),node('calf_'+k),node('foot_'+k)]),V=()=>new T.Vector3(),Q=()=>new T.Quaternion(),UP=new T.Vector3(0,1,0);
+ let prev=null,pp=V(),off=null,po=V(),t=1,last='';const c=[0,0,0,0],BLEND=.14;
+ const wp=o=>o.getWorldPosition(V()),wq=o=>o.getWorldQuaternion(Q());
+ const setW=(o,q)=>{o.quaternion.copy(wq(o.parent).invert().multiply(q));o.updateMatrixWorld(true)};
+ const aim=(o,from,to)=>setW(o,Q().setFromUnitVectors(from.normalize(),to.normalize()).multiply(wq(o)));
+ const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+ function ik([th,ca,ft],goal,F){const a=wp(th),b=wp(ca),f=wp(ft),l1=a.distanceTo(b),l2=b.distanceTo(f),dir=goal.clone().sub(a),d=Math.max(Math.abs(l1-l2)+1e-4,Math.min((l1+l2)*.999,dir.length()));dir.normalize();
+  const pole=b.clone().sub(a).normalize().addScaledVector(F,.5);pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+  const x=(l1*l1+d*d-l2*l2)/(2*d),knee=a.clone().addScaledVector(dir,x).addScaledVector(pole,Math.sqrt(Math.max(0,l1*l1-x*x)));
+  aim(th,b.sub(a),knee.clone().sub(a));const k=wp(ca);aim(ca,wp(ft).sub(k),a.clone().addScaledVector(dir,d).sub(k))}
+ return{
+  blend(clip,dt){
+   if(clip!==last&&prev){off=bones.map((b,i)=>prev[i].clone().multiply(b.quaternion.clone().invert()));po.copy(pp).sub(pel.position);t=0}
+   last=clip;t+=dt;
+   if(off&&t<BLEND){const w=1-ss(0,BLEND,t);bones.forEach((b,i)=>b.quaternion.premultiply(Q().slerp(off[i],w)));pel.position.addScaledVector(po,w)}
+   prev=bones.map(b=>b.quaternion.clone());pp.copy(pel.position)},
+  /* u = progress through a strike (0..1) or -1; land = landing squash 0..1 */
+  step(u,pow,land,dt){
+   let drop=land*.16,fwd=0,front=0,back=0;
+   if(u>=0){const wind=ss(0,.2,u)*(1-ss(.22,.45,u)),drive=ss(.2,.48,u)*(1-ss(.7,1,u));drop+=(.11*wind+.17*drive)*pow;fwd=(.18*drive-.09*wind)*pow;front=.45*drive*pow;back=.14*drive*pow}
+   const k=Math.min(1,dt*25);[drop,fwd,front,back].forEach((v,i)=>c[i]+=(v-c[i])*k);
+   if(Math.max(...c.map(Math.abs))<.004)return;
+   inner.updateWorldMatrix(true,true);
+   const F=V().set(0,0,1).applyQuaternion(wq(inner));F.y=0;F.normalize();
+   const feet=legs.map(l=>wp(l[2])),fq=legs.map(l=>wq(l[2])),L=wp(legs[0][0]).distanceTo(wp(legs[0][1]))+wp(legs[0][1]).distanceTo(wp(legs[0][2]));
+   const lead=feet[1].dot(F)>feet[0].dot(F)+.05*L?1:0;
+   const hip=wp(pel).addScaledVector(F,c[1]*L).addScaledVector(UP,-c[0]*L);pel.position.copy(pel.parent.worldToLocal(hip));pel.updateMatrixWorld(true);
+   legs.forEach((l,i)=>{ik(l,feet[i].addScaledVector(F,(i===lead?c[2]:-c[3])*L),F);setW(l[2],fq[i])})}}}
 
 function heroRig(H){
  if(!HERO.ok)return null;
@@ -1029,10 +1061,11 @@ function heroRig(H){
  /* closed fingers, borrowed from the dagger idle, for bow and staff */
  const grip=clips.Idle_Daggers.tracks.filter(t=>/quaternion/.test(t.name)).map(t=>{const i=+t.name.split('.')[0].slice(1);return[O[i],new T.Quaternion().fromArray(t.values)]}).filter(([o])=>/thumb|index|middle|ring|pinky/.test(o.name));
 
+ const body=heroBody(node,inner,bones);let savedP=null;
  const mix=new T.AnimationMixer(inner),acts={};
  const act=n=>acts[n]||(acts[n]=(()=>{const c=clips[n].clone();c.tracks.forEach(t=>{const[id,prop]=t.name.split('.');t.name=O[+id.slice(1)].name+'.'+prop});return mix.clipAction(c)})());
  let cur=null,name='';
- const play=(n,fade)=>{if(n===name)return cur;const a=act(n);a.reset().play();if(cur)cur.crossFadeTo(a,fade,false);name=n;return cur=a};
+ const play=(n,fade)=>{if(n===name)return cur;const a=act(n);a.reset().play();if(cur)cur.stop();name=n;return cur=a};
  const last={},latch={};
  const pick=(k,list)=>{let c=list[Math.random()*list.length|0];if(list.length>1&&c===last[k])c=list[(list.indexOf(c)+1)%list.length];return last[k]=c};
  /* choose once when a state begins, keep it until the state ends */
@@ -1057,7 +1090,7 @@ function heroRig(H){
   arm(w);
   if(atk&&!wasAtk)hitK=(clock-lastEnd<DF.normal.window&&hitK>0)?hitK%NH+1:1;if(lp)hitK=1+Math.floor(lpp)%NH;if(!atk&&wasAtk)lastEnd=clock;wasAtk=atk;
   if(air){if(airT===0)launch=Math.max(5,e.vy);airT+=dt;landT=.22}else{airT=0;landT-=dt}
-  if(saved)bones.forEach((b,i)=>b.quaternion.copy(saved[i]));
+  if(saved){bones.forEach((b,i)=>b.quaternion.copy(saved[i]));node('pelvis').position.copy(savedP)}
   const PL=HERO_POOL[w]||HERO_POOL.sword,idle={idle:{sword:'Idle_Sword',dagger:'Idle_Daggers',bow:'Bow_Idle',staff:'Staff_Idle'}[w]||'Idle_Sword'},an=e.anim,sk=an&&HERO_SKILL[an.id]&&!dead?HERO_SKILL[an.id].split(' '):null;
   const die=hold1('die',dead,HERO_REACT.die),hurt=hold1('hurt',e.stun>0,HERO_REACT.hurt),blk=hold1('block',!!e.blk,PL.block);
   const slot=air&&PL.air?'air':hvy?'heavy':vsm>e.spd/s*.7&&PL.run?'run':!PL.mid||hitK<=1?'open':hitK>=NH?'end':'mid';
@@ -1076,9 +1109,12 @@ function heroRig(H){
   else if(landT>0)at('Jump',.75+.25*(1-landT/.22),.06);
   else run(idle.idle,1,.2);
   if(!rolling)r._rd0=r._rd1=0;
-  mix.update(dt);if((w==='bow'||w==='staff')&&!dead)grip.forEach(([o,q])=>o.quaternion.copy(q));if(w==='bow'){const u=hvy?1-e.heavyT/.84:ap;pull(atk&&!lp&&u>(hvy?.2:.18)&&u<(hvy?.7:.58))}saved=bones.map(b=>b.quaternion.clone());
+  mix.update(dt);if((w==='bow'||w==='staff')&&!dead)grip.forEach(([o,q])=>o.quaternion.copy(q));if(w==='bow'){const u=hvy?1-e.heavyT/.84:ap;pull(atk&&!lp&&u>(hvy?.2:.18)&&u<(hvy?.7:.58))}saved=bones.map(b=>b.quaternion.clone());savedP=node('pelvis').position.clone();
   tiltNow+=(lean-tiltNow)*Math.min(1,dt*8);if(tiltNow>.005){const pq=node('root').quaternion.clone().multiply(node('pelvis').quaternion),ax=new T.Vector3(1,0,0).applyQuaternion(pq.invert()).normalize();
    node('spine_01').quaternion.premultiply(new T.Quaternion().setFromAxisAngle(ax,tiltNow));node('neck').rotateX(-tiltNow*.4)}
+  body.blend(name,dt);
+  {const free=!die&&!rolling&&!air,u=!free?-1:sk?Math.min(1,an.t/an.a.dur*sk.length%1):atk&&!lp&&w!=='bow'&&w!=='staff'?(hvy?1-e.heavyT/.84:ap):-1;
+   body.step(u,hvy?1.25:1,free&&!atk&&landT>0&&vsm<=.45?Math.min(1,landT/.22):0,dt)}
   inner.position.y=-box.min.y-(air?Math.max(0,node('pelvis').position.y-1.07):0);
   if((e.bzT>0)!==bz){bz=e.bzT>0;mat.userData.em=bz?0x4a0606:0;if(!e.fl)mat.emissive.setHex(mat.userData.em)}
   shield.visible=!!e.blk;shield.scale.setScalar(1+(e.pulse||0)*2)};
