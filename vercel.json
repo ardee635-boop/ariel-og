@@ -1,7 +1,26 @@
 {
   "buildCommand": null,
   "redirects": [
-    { "source": "/pokemon", "destination": "/", "permanent": false },
-    { "source": "/pokemon.html", "destination": "/", "permanent": false }
+    {
+      "source": "/pokemon",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/pokemon.html",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/models/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
   ]
 }
