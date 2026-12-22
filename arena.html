@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<link rel="preload" href="models/hero.glb?v=14" as="fetch" crossorigin="anonymous">
+<link rel="preload" href="models/hero.glb?v=16" as="fetch" crossorigin="anonymous">
 <script>
 /* Login that survives phones blocking cross-site cookies: the API sends a token on login/signup,
    we keep it and send it back as a Bearer header on every call to the API. */
@@ -950,7 +950,7 @@ function heroSlash(e){
 function loadHero(){
  if(HERO.p)return HERO.p;
  return HERO.p=Promise.race([
-  fetch('models/hero.glb?v=14').then(r=>{if(!r.ok)throw new Error('hero.glb '+r.status);return r.arrayBuffer()}).then(bin=>{
+  fetch('models/hero.glb?v=16').then(r=>{if(!r.ok)throw new Error('hero.glb '+r.status);return r.arrayBuffer()}).then(bin=>{
    const jl=new DataView(bin).getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,jl))),bo=28+jl;
    const TY={5126:Float32Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array},NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
    const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],Ty=TY[a.componentType],n=NC[a.type],size=n*Ty.BYTES_PER_ELEMENT,st=v.byteStride||size,o=bo+(v.byteOffset||0)+(a.byteOffset||0),out=new Ty(a.count*n);
@@ -962,17 +962,32 @@ function loadHero(){
     return heroWeapons().then(()=>{URL.revokeObjectURL(url);tex.flipY=false;tex.anisotropy=8;tex.encoding=T.sRGBEncoding;
     const g=geo(J.meshes[0].primitives[0]);g.computeBoundingBox();
     const clips={};for(const a of J.animations){const tr=a.channels.map(c=>{const s=a.samplers[c.sampler],rot=c.target.path==='rotation';return new (rot?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack)('n'+c.target.node+(rot?'.quaternion':'.position'),acc(s.input).array,flt(acc(s.output)))});clips[a.name]=new T.AnimationClip(a.name,-1,tr)}
+    for(const[n,gn]of[['Jog',{thigh:1.25,calf:1.1,upperarm:1.15}],['Run',{thigh:1.45,calf:1.18,upperarm:1.3}],['Sprint',{thigh:1.6,calf:1.2,upperarm:1.4}]])if(clips[n])heroAmp(clips[n],J,gn);
     Object.assign(HERO,{J,g,geo,clips,tex,box:g.boundingBox,ibm:acc(J.skins[0].inverseBindMatrices).array,speed:{},ok:1})})})}),
   new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),60000))
  ]).catch(x=>{console.warn('hero model failed, using the built-in knight',x);try{toast('Hero model failed: '+(x&&x.message||x))}catch(_){}}).then(()=>{HERO.done=1;[P,...AIS()].forEach(e=>e&&(e.rk||e.kind)==='p'&&reskin(e))})}
 
 /* which clip plays for what */
-const HERO_SET={
- sword:{idle:'Idle_Sword',hits:['SW01_Horizontal_Slash','SW02_Reverse_Slash','SW05_Overhead_Slash'],heavy:'SW08_Heavy_Overhead',spin:'SW07_Spinning_Slash'},
- dagger:{idle:'Idle_Daggers',hits:['RG01_Inward_Slash','RG02_Inward_Slash','RG11_Twin_Cross'],heavy:'RG13_Heavy_Cross',spin:'RG14_Spinning_Breaker'},
- bow:{idle:'Bow_Idle',hits:['Bow_Shot'],heavy:'Bow_Heavy',spin:'SW07_Spinning_Slash'},
- staff:{idle:'Staff_Idle',hits:['Staff_Cast'],heavy:'Staff_Heavy',spin:'SW07_Spinning_Slash'}};
+/* attack pools: the hero picks by combo step and situation, never the same clip twice running */
+const HP=x=>x.split(' ');
+const HERO_POOL={
+ sword:{open:HP('SW01_Horizontal_Slash SW02_Reverse_Slash SW03_Rising_Slash'),mid:HP('SW04_Falling_Diagonal_Slash SW06_Thrust SW02_Reverse_Slash'),end:HP('SW05_Overhead_Slash SW18_Aerial_Spin SW11_Heavy_Rising'),
+  heavy:HP('SW08_Heavy_Overhead SW09_Heavy_Diagonal_Downward SW10_Heavy_Horizontal'),air:HP('SW14_Jumping_Slash SW15_Aerial_Diagonal_Slash SW16_Aerial_Heavy_Drop'),run:HP('SW19_Flash_Step_Slash SW12_Heavy_Thrust'),block:HP('D01_Right_Guard D02_Right_Guard D04_Right_Deflect D05_Right_Deflect')},
+ dagger:{open:HP('RG01_Inward_Slash RG02_Inward_Slash RG03_Reverse_Slash RG04_Reverse_Slash'),mid:HP('RG05_Rising_Cut RG06_Rising_Cut RG07_Falling_Cut RG09_Backhand_Cut'),end:HP('RG11_Twin_Cross RG12_Twin_Thrust RG15_Ninefold_Tempest'),
+  heavy:HP('RG13_Heavy_Cross RG14_Spinning_Breaker'),air:HP('A01_Right_Aerial_Slash A02_Right_Aerial_Slash A03_Twin_Aerial_Cross'),run:HP('FG07_Thrust RG12_Twin_Thrust'),block:HP('D03_Twin_Guard D06_Twin_Deflect')},
+ bow:{open:['Bow_Shot'],heavy:['Bow_Heavy'],block:['Guard_Idle']},staff:{open:['Staff_Cast'],heavy:['Staff_Heavy'],block:['Guard_Idle']}};
+const HERO_SKILL={heavy_slash:'SW13_Ground_Breaker',mana_slash:'SW20_Crescent_Slash',blade_flurry:'SW01_Horizontal_Slash SW02_Reverse_Slash SW03_Rising_Slash SW04_Falling_Diagonal_Slash',whirlwind:'SW07_Spinning_Slash SW07_Spinning_Slash SW07_Spinning_Slash',rush:'SW19_Flash_Step_Slash',parry:'D04_Right_Deflect',
+ dagger_flurry:'RG11_Twin_Cross RG12_Twin_Thrust RG15_Ninefold_Tempest',backstab:'FG12_Double_Pierce',dagger_throw:'MG06_Reverse_Hook_Cut',evasive_step:'Backstep_Quick',bleeding_edge:'MG09_Asymmetric_Breaker',blink:'Dash_Forward',stealth:'D09_Crouch_Dodge',
+ piercing_arrow:'Bow_Heavy',rapid_shot:'Bow_Shot Bow_Shot Bow_Shot',snipe:'Bow_Heavy',charged_shot:'Bow_Heavy',rain_of_arrows:'Bow_Heavy',
+ arcane_burst:'Staff_Heavy',meteor_fall:'Staff_Heavy',mana_shield:'Staff_Heavy',blind:'Staff_Cast',mana_bind:'Staff_Cast',mana_prison:'Staff_Cast',elemental_roulette:'Staff_Cast Staff_Cast',arcane_blessing:'Staff_Heavy'};
+const HERO_REACT={hurt:HP('Hit_Light_Front Hit_Light_Left Hit_Light_Right'),die:HP('Death_Back Death_Forward Death_Collapse')};
 const HERO_GAITS=['Walk','Jog','Run','Sprint'];
+
+/* wider swing: scale each joint's movement around its own average */
+function heroAmp(clip,J,gains){for(const t of clip.tracks){const[id,prop]=t.name.split('.'),g=gains[(J.nodes[+id.slice(1)].name||'').replace(/_[lr]$/,'')];if(!g||prop!=='quaternion')continue;
+ const v=t.values,m=[0,0,0,0];for(let i=0;i<v.length;i+=4){const sg=v[i]*v[0]+v[i+1]*v[1]+v[i+2]*v[2]+v[i+3]*v[3]<0?-1:1;for(let k=0;k<4;k++)m[k]+=sg*v[i+k]}
+ const M=new T.Quaternion(...m).normalize(),Mi=M.clone().invert(),q=new T.Quaternion();
+ for(let i=0;i<v.length;i+=4){q.set(v[i],v[i+1],v[i+2],v[i+3]).premultiply(Mi);if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);const h=Math.acos(Math.min(1,q.w)),sn=Math.sin(h);if(sn>1e-4){const f=Math.sin(h*g)/sn;q.set(q.x*f,q.y*f,q.z*f,Math.cos(h*g))}q.premultiply(M);v[i]=q.x;v[i+1]=q.y;v[i+2]=q.z;v[i+3]=q.w}}}
 
 function heroRig(H){
  if(!HERO.ok)return null;
@@ -1013,18 +1028,16 @@ function heroRig(H){
  const act=n=>acts[n]||(acts[n]=(()=>{const c=clips[n].clone();c.tracks.forEach(t=>{const[id,prop]=t.name.split('.');t.name=O[+id.slice(1)].name+'.'+prop});return mix.clipAction(c)})());
  let cur=null,name='';
  const play=(n,fade)=>{if(n===name)return cur;const a=act(n);a.reset().play();if(cur)cur.crossFadeTo(a,fade,false);name=n;return cur=a};
- /* ground speed each gait was animated for, measured once from the left toe */
- const natural=n=>{if(HERO.speed[n])return HERO.speed[n];const a=play(n,0),d=clips[n].duration,N=90,p=new T.Vector3(),s=[];
-  for(let i=0;i<=N;i++){a.time=d*i/N*.999;mix.update(0);inner.updateMatrixWorld(true);node('toe_l').getWorldPosition(p);s.push([p.y,p.z])}
-  const low=Math.min(...s.map(q=>q[0])),v=[];for(let i=1;i<=N;i++)if(s[i][0]<low+.03&&s[i][1]<s[i-1][1])v.push((s[i-1][1]-s[i][1])*N/d);
-  v.sort((x,y)=>x-y);return HERO.speed[n]=v[v.length>>1]||[1.4,2.8,4.2,6][HERO_GAITS.indexOf(n)]};
- const nat=HERO_GAITS.map(natural);mix.stopAllAction();cur=null;name='';
+ const last={},latch={};
+ const pick=(k,list)=>{let c=list[Math.random()*list.length|0];if(list.length>1&&c===last[k])c=list[(list.indexOf(c)+1)%list.length];return last[k]=c};
+ /* choose once when a state begins, keep it until the state ends */
+ const hold1=(k,on,list)=>{if(!on){latch[k]=null;return null}return latch[k]||(latch[k]=pick(k,list))};
 
  const s=H/(box.max.y-box.min.y),g0=new T.Group(),tilt=new T.Group(),fit=new T.Group();
  inner.position.y=-box.min.y;fit.add(inner);fit.scale.setScalar(s);fit.rotation.y=Math.PI/2;tilt.add(fit);g0.add(tilt);
  const shield=new T.Mesh(new T.CylinderGeometry(.44,.44,.05,20),new T.MeshBasicMaterial({color:0x8fdcff,transparent:true,opacity:.42,depthWrite:false,fog:false}));shield.rotation.z=Math.PI/2;shield.position.set(.55,.9,.1);shield.visible=false;shield.userData.skip=1;g0.add(shield);
 
- let hitK=0,lastEnd=-9,wasAtk=false,clock=0,airT=0,launch=8,landT=0,lx=null,lz=0,vsm=0,yaw=null,spin=0,bz=false,saved=null;
+ let hitK=0,lastEnd=-9,wasAtk=false,clock=0,airT=0,launch=8,landT=0,lx=null,lz=0,vsm=0,yaw=null,tiltNow=0,spin=0,bz=false,saved=null;
  const r={g:g0,tilt,fit,glb:1,ty:0,hero:1,p:0,yaw:undefined,hk:()=>hitK,rs:()=>{hitK=0;lastEnd=-9;wasAtk=false}};
  /* put a clip at a fixed point (0..1) so it follows the game's own timing */
  const at=(n,u,fade,loop)=>{const a=play(n,fade);a.setLoop(loop?T.LoopRepeat:T.LoopOnce);a.clampWhenFinished=true;a.paused=false;a.timeScale=0;a.time=clips[n].duration*Math.max(0,Math.min(.999,u))};
@@ -1039,18 +1052,28 @@ function heroRig(H){
   arm(w);
   if(atk&&!wasAtk)hitK=(clock-lastEnd<DF.normal.window&&hitK>0)?hitK%NH+1:1;if(lp)hitK=1+Math.floor(lpp)%NH;if(!atk&&wasAtk)lastEnd=clock;wasAtk=atk;
   if(air){if(airT===0)launch=Math.max(5,e.vy);airT+=dt;landT=.22}else{airT=0;landT-=dt}
-  if(saved)bones.forEach((b,i)=>b.quaternion.copy(saved[i]));   /* undo skillPose edits before the next frame */
-  if(dead)run('Death_Back',1,.12,true);
+  if(saved)bones.forEach((b,i)=>b.quaternion.copy(saved[i]));
+  const PL=HERO_POOL[w]||HERO_POOL.sword,idle=(HERO_SET[w]||HERO_SET.sword),an=e.anim,sk=an&&HERO_SKILL[an.id]&&!dead?HERO_SKILL[an.id].split(' '):null;
+  const die=hold1('die',dead,HERO_REACT.die),hurt=hold1('hurt',e.stun>0,HERO_REACT.hurt),blk=hold1('block',!!e.blk,PL.block);
+  const slot=air&&PL.air?'air':hvy?'heavy':vsm>e.spd/s*.7&&PL.run?'run':!PL.mid||hitK<=1?'open':hitK>=NH?'end':'mid';
+  if(!atk||lp||hitK!==latch.hit){latch.atk=null;latch.hit=hitK}
+  const swing=hold1('atk',atk&&!lp,PL[slot]||PL.open);
+  let lean=0;
+  if(die)run(die,1,.12,true);
+  else if(sk){const u=Math.min(.999,an.t/an.a.dur)*sk.length;at(sk[u|0],u%1,.06)}
   else if(rolling){const u=1-Math.max(0,e.dash)/e.dashD;at('Dive_Roll',u,.05);if(W3||e.rd){const v=5/e.dashD*Math.PI/2*Math.sin(Math.PI*u),rd=e.rd||[Math.cos(e.ang||0),Math.sin(e.ang||0)];e.vx=rd[0]*v;e.vz=(rd[1]||0)*v}rollFx(e,r,u,dt)}
-  else if(atk)at(lp?S.spin:hvy?S.heavy:S.hits[(Math.max(1,hitK)-1)%S.hits.length],lp?lpp%1:hvy?1-e.heavyT/.84:ap,.07);
+  else if(lp)at('SW07_Spinning_Slash',lpp%1,.05);
+  else if(atk)at(swing,hvy?1-e.heavyT/.84:ap,.07);
   else if(air)at('Jump',.2+.55*Math.min(1,airT/(launch/8)),.08);
-  else if(e.stun>0)run('Hit_Light_Front',1,.06,true);
-  else if(e.blk)run('Guard_Idle',1,.1);
-  else if(vsm>.45){let i=0;while(i<3&&vsm>(nat[i]+nat[i+1])/2)i++;run(HERO_GAITS[i],Math.max(.5,Math.min(1.8,vsm/nat[i])),.18)}
+  else if(hurt)run(hurt,1,.06,true);
+  else if(blk)run(blk,1,.08,true);
+  else if(vsm>.45){const f=vsm/(e.spd/s),i=f<.35?0:f<.6?1:f<.82?2:3;run(HERO_GAITS[i],[1,1,1.1,1.2][i],.16);lean=[0,.08,.17,.3][i]}
   else if(landT>0)at('Jump',.75+.25*(1-landT/.22),.06);
-  else run(S.idle,1,.2);
+  else run(idle.idle,1,.2);
   if(!rolling)r._rd0=r._rd1=0;
   mix.update(dt);if((w==='bow'||w==='staff')&&!dead)grip.forEach(([o,q])=>o.quaternion.copy(q));if(w==='bow'){const u=hvy?1-e.heavyT/.84:ap;pull(atk&&!lp&&u>(hvy?.2:.18)&&u<(hvy?.7:.58))}saved=bones.map(b=>b.quaternion.clone());
+  tiltNow+=(lean-tiltNow)*Math.min(1,dt*8);if(tiltNow>.005){const pq=node('root').quaternion.clone().multiply(node('pelvis').quaternion),ax=new T.Vector3(1,0,0).applyQuaternion(pq.invert()).normalize();
+   node('spine_01').quaternion.premultiply(new T.Quaternion().setFromAxisAngle(ax,tiltNow));node('neck').rotateX(-tiltNow*.4)}
   inner.position.y=-box.min.y-(air?Math.max(0,node('pelvis').position.y-1.07):0);
   if((e.bzT>0)!==bz){bz=e.bzT>0;mat.userData.em=bz?0x4a0606:0;if(!e.fl)mat.emissive.setHex(mat.userData.em)}
   shield.visible=!!e.blk;shield.scale.setScalar(1+(e.pulse||0)*2)};
@@ -1491,9 +1514,10 @@ function fieldFx(id,e){if(!e)return;const o=e===P?E:P;if(!o)return;
   arcane_blessing:()=>{ring(from,0xffd766,5,.5,.9);ring(from,0x5cc8ff,4,.65,.9);sparks(from,0xffd766,24,1.3,.5,1.4,2.4)}
  };
  try{if(all[id])all[id]()}catch(x){console.warn('field fx',id,x)}}
-function skillStart(id,e=P){if(id==='stealth'&&e!==P)e.hidden=true;if(id!=='meteor_fall'||e!==P)fieldFx(id,e);const a=SKA[id];if(!a||!e)return;e.anim={a,t:0};if(a.spin){e.loopT=e.loopD=a.dur;e.loopN=1;e.loopSpin=1}}
+function skillStart(id,e=P){if(id==='stealth'&&e!==P)e.hidden=true;if(id!=='meteor_fall'||e!==P)fieldFx(id,e);const a=SKA[id];if(!a||!e)return;e.anim={a,t:0,id};if(a.spin){e.loopT=e.loopD=a.dur;e.loopN=1;e.loopSpin=1}}
 let SKV;
 function skillPose(r,e,dt){const an=e.anim,a=an.a;an.t+=dt;if(an.t>=a.dur||e.dead){e.anim=null;return}
+ if(r.hero)return;   /* the hero plays its own clips */
  if(!SKV)SKV={p:new T.Vector3(),c:new T.Vector3(),u:new T.Vector3(0,1,0),f:new T.Vector3(),s:new T.Vector3(),q:new T.Quaternion(),w:new T.Quaternion(),d:new T.Quaternion()};
  const V=SKV,B=r.skb||(r.skb={}),get=n=>B[n]||(B[n]=r.g.getObjectByName(n)),at=(n,o)=>get(n).getWorldPosition(o);
  if(!get('upperarm_r')||!get('toe_l'))return;
