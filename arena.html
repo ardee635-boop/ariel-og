@@ -891,7 +891,45 @@ function modelRig(k){
  return r||makeRig1(k==='knight'||k==='guardian'?'ai':k==='boar'||k==='wolf'||k==='spider'?'slime':'boss')}
 
 /* ===== HERO: the player model. One file, models/hero.glb (mesh, skeleton, texture, sword, daggers, clips). ===== */
-const HERO={ok:0,done:0};
+const HERO={ok:0,done:0,weapon:{}};
+/* ===== weapon sense: give it any mesh plus what it is, and it finds the long axis, which end is which and where the hand goes.
+   Result: origin = grip, +Y = tip / head / top limb, +X = blade width or bow belly, size set by type. ===== */
+const HERO_LEN={sword:1.29,dagger:.42,bow:1.14,staff:1.9};
+function heroFit(P,type){
+ const n=P.length/3,c=[0,0,0],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+ for(let i=0;i<n*3;i++)c[i%3]+=P[i]/n;
+ const axis=not=>{let v=[.31,.82,.48];for(let k=0;k<40;k++){const o=[0,0,0];for(let i=0;i<n;i++){let d=[P[i*3]-c[0],P[i*3+1]-c[1],P[i*3+2]-c[2]];if(not){const q=dot(d,not);d=d.map((x,j)=>x-q*not[j])}const t=dot(d,v);for(let j=0;j<3;j++)o[j]+=d[j]*t}v=unit(o)}return v};
+ let Y=axis(),X=axis(Y);if(Y[1]<0)Y=Y.map(v=>-v);
+ const at=(i,a)=>(P[i*3]-c[0])*a[0]+(P[i*3+1]-c[1])*a[1]+(P[i*3+2]-c[2])*a[2];
+ let lo=1e9,hi=-1e9;for(let i=0;i<n;i++){const t=at(i,Y);lo=Math.min(lo,t);hi=Math.max(hi,t)}
+ const N=24,len=hi-lo,S=Array.from({length:N},()=>[1e9,-1e9]);
+ for(let i=0;i<n;i++){const s=S[Math.min(N-1,(at(i,Y)-lo)/len*N|0)],x=at(i,X);s[0]=Math.min(s[0],x);s[1]=Math.max(s[1],x)}
+ const wid=S.map(s=>Math.max(0,s[1]-s[0])),mid=i=>S[i][0]>S[i][1]?0:(S[i][0]+S[i][1])/2,sum=(a,b)=>wid.slice(a,b).reduce((x,y)=>x+y,0);
+ let flip=false,g=.5,gx=0;
+ if(type==='bow'){const belly=mid(N/2)-(mid(1)+mid(N-2))/2;gx=mid(N/2);if(belly<0){X=X.map(v=>-v);gx=-gx}}
+ else if(type==='staff'){flip=sum(0,6)>sum(N-6,N);g=.55}
+ else{let w=0;wid.forEach((v,i)=>{if(v>wid[w])w=i});flip=w>N/2;const guard=flip?N-1-w:w;g=Math.max(.04,guard/N/2+.01);gx=mid(flip?N-1-Math.round(g*N):Math.round(g*N))}
+ if(flip)Y=Y.map(v=>-v);
+ const Z=[X[1]*Y[2]-X[2]*Y[1],X[2]*Y[0]-X[0]*Y[2],X[0]*Y[1]-X[1]*Y[0]],k=HERO_LEN[type]/len,y0=(flip?-hi:lo)+g*len,out=new Float32Array(n*3);
+ for(let i=0;i<n;i++){out[i*3]=(at(i,X)-gx)*k;out[i*3+1]=(at(i,Y)-y0)*k;out[i*3+2]=at(i,Z)*k}
+ return out}
+/* your weapons: models/weapons.json, overridden by an optional models/weapon_<type>.glb (shape and flat colours) */
+function heroWeaponJSON(d){const b=Uint8Array.from(atob(d.b),c=>c.charCodeAt(0)),q=new Int16Array(b.buffer,0,d.nv*3),P=new Float32Array(d.nv*3),C=new Float32Array(d.nv*3);
+ for(let i=0;i<d.nv*3;i++){P[i]=d.c[i%3]+q[i]/32767*d.e[i%3];C[i]=Math.pow(b[d.nv*6+i]/255,2.2)}
+ return{P,C,I:new Uint16Array(b.buffer,d.nv*9+(d.nv*3%2?2:0),d.nt*3)}}
+function heroWeaponGLB(bin){const jl=new DataView(bin).getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,jl))),P=[],C=[],I=[];
+ const read=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],Ty={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array}[a.componentType],n=a.type==='VEC3'?3:1,size=n*Ty.BYTES_PER_ELEMENT,o=28+jl+(v.byteOffset||0)+(a.byteOffset||0),out=[];for(let k=0;k<a.count;k++)out.push(...new Ty(bin.slice(o+k*(v.byteStride||size),o+k*(v.byteStride||size)+size)));return out};
+ const walk=(i,M)=>{const n=J.nodes[i],m=new T.Matrix4();if(n.matrix)m.fromArray(n.matrix);else m.compose(new T.Vector3(...(n.translation||[0,0,0])),new T.Quaternion(...(n.rotation||[0,0,0,1])),new T.Vector3(...(n.scale||[1,1,1])));m.premultiply(M);
+  if(n.mesh!==undefined)for(const p of J.meshes[n.mesh].primitives){const base=P.length/3,v=read(p.attributes.POSITION),col=((J.materials||[])[p.material]||{}).pbrMetallicRoughness,c=(col&&col.baseColorFactor)||[.7,.7,.75],u=new T.Vector3();
+   for(let k=0;k<v.length;k+=3){u.set(v[k],v[k+1],v[k+2]).applyMatrix4(m);P.push(u.x,u.y,u.z);C.push(c[0],c[1],c[2])}
+   (p.indices!==undefined?read(p.indices):[...Array(v.length/3).keys()]).forEach(x=>I.push(base+x))}
+  (n.children||[]).forEach(c=>walk(c,m))};
+ J.scenes[J.scene||0].nodes.forEach(i=>walk(i,new T.Matrix4()));return{P:new Float32Array(P),C:new Float32Array(C),I:new Uint32Array(I)}}
+function heroWeaponGeo(type,w){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(heroFit(w.P,type),3));g.setAttribute('color',new T.BufferAttribute(w.C,3));g.setIndex(new T.BufferAttribute(w.I,1));g.computeVertexNormals();g.computeBoundingBox();return g}
+function heroWeapons(){return fetch('models/weapons.json?v=15').then(r=>r.ok?r.json():{}).catch(()=>({})).then(W=>Promise.all(Object.keys(HERO_LEN).map(t=>
+ fetch('models/weapon_'+t+'.glb').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{try{const w=b?heroWeaponGLB(b):W[t]&&heroWeaponJSON(W[t]);if(w)HERO.weapon[t]=heroWeaponGeo(t,w)}catch(x){console.warn('weapon '+t+' skipped',x)}}))))}
+
+
 /* sword light: a soft white crescent with a cyan glow, billboarded and aimed along the on-screen heading of the swing, sweeping across the hit */
 /* ===== weapon attack effects (same look as the sword's cyan-white crescent): dagger = quick crossing slashes, bow = a glowing arrow, staff = a charged bolt + blast ===== */
 function fxBolt(sx,y,sz,tx,tz,o){ /* a comet of glow sprites flying from (sx,y,sz) to (tx,o.y1,tz); o.hit(x,z,y) runs when it lands */
@@ -921,10 +959,10 @@ function loadHero(){
    const geo=p=>{const g=new T.BufferGeometry(),A=p.attributes;for(const[k,n]of[['POSITION','position'],['NORMAL','normal'],['TEXCOORD_0','uv'],['JOINTS_0','skinIndex'],['WEIGHTS_0','skinWeight']])if(A[k]!==undefined)g.setAttribute(n,acc(A[k]));if(p.indices!==undefined)g.setIndex(acc(p.indices));return g};
    const im=J.bufferViews[J.images[0].bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(bin,bo+(im.byteOffset||0),im.byteLength)],{type:J.images[0].mimeType}));
    return new Promise((ok,no)=>new T.TextureLoader().load(url,ok,undefined,no)).then(tex=>{
-    URL.revokeObjectURL(url);tex.flipY=false;tex.anisotropy=8;tex.encoding=T.sRGBEncoding;
+    return heroWeapons().then(()=>{URL.revokeObjectURL(url);tex.flipY=false;tex.anisotropy=8;tex.encoding=T.sRGBEncoding;
     const g=geo(J.meshes[0].primitives[0]);g.computeBoundingBox();
     const clips={};for(const a of J.animations){const tr=a.channels.map(c=>{const s=a.samplers[c.sampler],rot=c.target.path==='rotation';return new (rot?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack)('n'+c.target.node+(rot?'.quaternion':'.position'),acc(s.input).array,flt(acc(s.output)))});clips[a.name]=new T.AnimationClip(a.name,-1,tr)}
-    Object.assign(HERO,{J,g,geo,clips,tex,box:g.boundingBox,ibm:acc(J.skins[0].inverseBindMatrices).array,speed:{},ok:1})})}),
+    Object.assign(HERO,{J,g,geo,clips,tex,box:g.boundingBox,ibm:acc(J.skins[0].inverseBindMatrices).array,speed:{},ok:1})})})}),
   new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),60000))
  ]).catch(x=>{console.warn('hero model failed, using the built-in knight',x);try{toast('Hero model failed: '+(x&&x.message||x))}catch(_){}}).then(()=>{HERO.done=1;[P,...AIS()].forEach(e=>e&&(e.rk||e.kind)==='p'&&reskin(e))})}
 
@@ -952,19 +990,24 @@ function heroRig(H){
  const bones=J.skins[0].joints.map(i=>O[i]),mesh=O.find(o=>o.isSkinnedMesh);
  mesh.bind(new T.Skeleton(bones,bones.map((_,i)=>new T.Matrix4().fromArray(HERO.ibm,i*16))),new T.Matrix4());
  const node=n=>O[J.nodes.findIndex(x=>x.name===n)];
- /* bow and staff are not in the model file: simple stand-ins */
- const part=(geom,col)=>{const m=new T.Mesh(geom,new T.MeshStandardMaterial({color:col,roughness:.6}));m.material.userData.em=0;return m};
- const bow=new T.Group(),staff=new T.Group();
- const arc=part(new T.TorusGeometry(.42,.016,6,24,Math.PI*.75),0x7a5230);arc.rotation.z=-Math.PI*.375;arc.position.x=-.42;bow.add(arc);
- const gem=part(new T.SphereGeometry(.055,10,8),0x8fe3ff);gem.position.y=.75;staff.add(part(new T.CylinderGeometry(.018,.018,1.4,8),0x5a3d28),gem);
- [[bow,'hand_l'],[staff,'hand_r']].forEach(([w,h])=>{const s=node(h==='hand_r'?'Sword':'Dagger_L');w.position.copy(s.position);w.quaternion.copy(s.quaternion);node(h).add(w)});
- const str=part(new T.CylinderGeometry(.004,.004,1,4),0xe8e8e8),str2=str.clone(),UP=new T.Vector3(0,1,0);bow.add(str,str2);
- const tipY=.42*Math.sin(Math.PI*.375),tipX=-.42+.42*Math.cos(Math.PI*.375),v0=new T.Vector3(),v1=new T.Vector3();
- const seg=(m,y,p)=>{v1.set(tipX,y,0).sub(p);m.scale.y=v1.length();m.position.copy(p).addScaledVector(v1,.5);m.quaternion.setFromUnitVectors(UP,v1.normalize())};
- /* string follows the right hand while drawing */
- const pull=on=>{inner.updateMatrixWorld(true);if(on)bow.worldToLocal(node('hand_r').getWorldPosition(v0));else v0.set(tipX,0,0);seg(str,tipY,v0);seg(str2,-tipY,v0)};
- const show={sword:[node('Sword')],dagger:[node('Dagger_R'),node('Dagger_L')],bow:[bow],staff:[staff]};
- const arm=w=>{for(const k in show)show[k].forEach(o=>o.visible=false);(show[w]||show.sword).forEach(o=>o.visible=true)};
+ /* fitted weapons sit on the hand sockets; the block shapes in hero.glb are only the fallback */
+ const sock=(like,hand)=>{const o=new T.Group(),m=node(like);o.position.copy(m.position);o.quaternion.copy(m.quaternion);node(hand).add(o);return o};
+ const wmat=new T.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.35,side:T.DoubleSide});wmat.userData.em=0;
+ const hold=(type,like,hand)=>{const geo=HERO.weapon[type];if(!geo)return node(like)||null;if(node(like))node(like).visible=false;const o=sock(like,hand);o.add(new T.Mesh(geo,wmat));return o};
+ const show={sword:[hold('sword','Sword','hand_r')],dagger:[hold('dagger','Dagger_R','hand_r'),hold('dagger','Dagger_L','hand_l')],bow:[],staff:[]};
+ const staff=HERO.weapon.staff?new T.Group():null,bow=sock('Dagger_L','hand_l');
+ if(staff){const o=sock('Sword','hand_r');o.add(new T.Mesh(HERO.weapon.staff,wmat));show.staff=[o]}
+ if(HERO.weapon.bow)bow.add(new T.Mesh(HERO.weapon.bow,wmat));show.bow=[bow];
+ const sm2=new T.MeshBasicMaterial({color:0xe8e8e8});sm2.userData.em=0;
+ const str=new T.Mesh(new T.CylinderGeometry(.004,.004,1,4),sm2),str2=str.clone(),UP=new T.Vector3(0,1,0);bow.add(str,str2);
+ /* string ties to the far ends of whatever bow this is */
+ const tip=[new T.Vector3(-.26,.55,0),new T.Vector3(-.26,-.55,0)],v0=new T.Vector3(),v1=new T.Vector3();
+ if(HERO.weapon.bow){const p=HERO.weapon.bow.attributes.position;let hi=0,lo=0;for(let i=1;i<p.count;i++){if(p.getY(i)>p.getY(hi))hi=i;if(p.getY(i)<p.getY(lo))lo=i}tip[0].fromBufferAttribute(p,hi);tip[1].fromBufferAttribute(p,lo)}
+ const seg=(m,t,p)=>{v1.copy(t).sub(p);m.scale.y=v1.length();m.position.copy(p).addScaledVector(v1,.5);m.quaternion.setFromUnitVectors(UP,v1.normalize())};
+ const pull=on=>{inner.updateMatrixWorld(true);if(on)bow.worldToLocal(node('hand_r').getWorldPosition(v0));else v0.copy(tip[0]).add(tip[1]).multiplyScalar(.5);seg(str,tip[0],v0);seg(str2,tip[1],v0)};
+ const arm=w=>{for(const k in show)show[k].forEach(o=>o&&(o.visible=false));(show[w]||show.sword).forEach(o=>o&&(o.visible=true))};
+ /* closed fingers, borrowed from the dagger idle, for bow and staff */
+ const grip=clips.Idle_Daggers.tracks.filter(t=>/quaternion/.test(t.name)).map(t=>{const i=+t.name.split('.')[0].slice(1);return[O[i],new T.Quaternion().fromArray(t.values)]}).filter(([o])=>/thumb|index|middle|ring|pinky/.test(o.name));
 
  const mix=new T.AnimationMixer(inner),acts={};
  const act=n=>acts[n]||(acts[n]=(()=>{const c=clips[n].clone();c.tracks.forEach(t=>{const[id,prop]=t.name.split('.');t.name=O[+id.slice(1)].name+'.'+prop});return mix.clipAction(c)})());
@@ -1007,7 +1050,7 @@ function heroRig(H){
   else if(landT>0)at('Jump',.75+.25*(1-landT/.22),.06);
   else run(S.idle,1,.2);
   if(!rolling)r._rd0=r._rd1=0;
-  mix.update(dt);if(w==='bow'){const u=hvy?1-e.heavyT/.84:ap;pull(atk&&!lp&&u>(hvy?.2:.18)&&u<(hvy?.7:.58))}saved=bones.map(b=>b.quaternion.clone());
+  mix.update(dt);if((w==='bow'||w==='staff')&&!dead)grip.forEach(([o,q])=>o.quaternion.copy(q));if(w==='bow'){const u=hvy?1-e.heavyT/.84:ap;pull(atk&&!lp&&u>(hvy?.2:.18)&&u<(hvy?.7:.58))}saved=bones.map(b=>b.quaternion.clone());
   inner.position.y=-box.min.y-(air?Math.max(0,node('pelvis').position.y-1.07):0);
   if((e.bzT>0)!==bz){bz=e.bzT>0;mat.userData.em=bz?0x4a0606:0;if(!e.fl)mat.emissive.setHex(mat.userData.em)}
   shield.visible=!!e.blk;shield.scale.setScalar(1+(e.pulse||0)*2)};
