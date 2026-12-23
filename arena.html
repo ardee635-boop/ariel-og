@@ -955,7 +955,7 @@ async function heroGet(u){const url=new URL(u,location.href).href;let c=null,r=n
 function loadHero(){
  if(HERO.p)return HERO.p;
  return HERO.p=Promise.race([
-  heroGet('models/hero.glb.gz?v=16').then(r=>{if(!r.ok)throw new Error('hero.glb '+r.status);return r.arrayBuffer()}).then(bin=>{
+  heroGet('models/hero.glb.gz?v=20').then(r=>{if(!r.ok)throw new Error('hero.glb '+r.status);return r.arrayBuffer()}).then(bin=>{
    const jl=new DataView(bin).getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,jl))),bo=28+jl;
    const TY={5126:Float32Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array},NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
    const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],Ty=TY[a.componentType],n=NC[a.type],size=n*Ty.BYTES_PER_ELEMENT,st=v.byteStride||size,o=bo+(v.byteOffset||0)+(a.byteOffset||0),tight=st===size,out=tight?new Ty(bin.slice(o,o+a.count*size)):new Ty(a.count*n);
@@ -968,7 +968,6 @@ function loadHero(){
     const g=geo(J.meshes[0].primitives[0]);g.computeBoundingBox();
     const clips={};for(const a of J.animations){const tr=a.channels.map(c=>{const s=a.samplers[c.sampler],rot=c.target.path==='rotation';return new (rot?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack)('n'+c.target.node+(rot?'.quaternion':'.position'),acc(s.input).array,flt(acc(s.output)))});clips[a.name]=new T.AnimationClip(a.name,-1,tr)}
     for(const[n,gn]of[['Jog',{thigh:1.25,calf:1.1,upperarm:1.15}],['Run',{thigh:1.45,calf:1.18,upperarm:1.3}],['Sprint',{thigh:1.6,calf:1.2,upperarm:1.4}]])if(clips[n])heroAmp(clips[n],J,gn);
-    for(const n in clips)if(/^(SW|RG|FG|MG|A0)\d/.test(n))heroAmp(clips[n],J,{pelvis:1.2,spine_01:1.35,spine_02:1.35,chest:1.4,upperarm:1.25,forearm:1.15});
     Object.assign(HERO,{J,g,geo,clips,tex,box:g.boundingBox,ibm:acc(J.skins[0].inverseBindMatrices).array,speed:{},ok:1})})})}),
   new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),60000))
  ]).catch(x=>{console.warn('hero model failed, using the built-in knight',x);try{toast('Hero model failed: '+(x&&x.message||x))}catch(_){}}).then(()=>{HERO.done=1;[P,...AIS()].forEach(e=>e&&(e.rk||e.kind)==='p'&&reskin(e))})}
@@ -1061,7 +1060,7 @@ function heroRig(H){
  /* closed fingers, borrowed from the dagger idle, for bow and staff */
  const grip=clips.Idle_Daggers.tracks.filter(t=>/quaternion/.test(t.name)).map(t=>{const i=+t.name.split('.')[0].slice(1);return[O[i],new T.Quaternion().fromArray(t.values)]}).filter(([o])=>/thumb|index|middle|ring|pinky/.test(o.name));
 
- const body=heroBody(node,inner,bones);let savedP=null;
+ const body=heroBody(node,inner,bones);let savedP=null;let lq=0,sq=0;const TRAVEL=[[/^(Bow|Staff)_Heavy/,-.8],[/^(Bow|Staff)/,-.25],[/^(RG12|FG)/,2],[/^RG15/,1.2],[/^RG0[56]/,.9],[/^RG14/,.4],[/^SW19/,3.2],[/^SW12/,2.4],[/^SW06/,1.9],[/^SW(08|09|10)/,1.3],[/^SW05/,1.2],[/^SW04/,.9],[/^SW0[12]/,.6],[/^SW07/,.4],[/^SW03/,-.5]];
  const mix=new T.AnimationMixer(inner),acts={};
  const act=n=>acts[n]||(acts[n]=(()=>{const c=clips[n].clone();c.tracks.forEach(t=>{const[id,prop]=t.name.split('.');t.name=O[+id.slice(1)].name+'.'+prop});return mix.clipAction(c)})());
  let cur=null,name='';
@@ -1113,8 +1112,21 @@ function heroRig(H){
   tiltNow+=(lean-tiltNow)*Math.min(1,dt*8);if(tiltNow>.005){const pq=node('root').quaternion.clone().multiply(node('pelvis').quaternion),ax=new T.Vector3(1,0,0).applyQuaternion(pq.invert()).normalize();
    node('spine_01').quaternion.premultiply(new T.Quaternion().setFromAxisAngle(ax,tiltNow));node('neck').rotateX(-tiltNow*.4)}
   body.blend(name,dt);
+  /* travel: each strike carries the hero its own distance, stopping short of the foe (speed decays at exp(-6t), so speed = distance*6) */
+  {const q=atk&&!lp&&!air?(hvy?1-e.heavyT/.84:ap):-1;
+   if(q>=.2&&lq<.2&&lq>=0&&!(PVP&&e!==P)){
+    let m=(TRAVEL.find(t=>t[0].test(name))||[0,.8])[1];const o=e===P?E:P;
+    if(m>0&&o&&!o.dead){const dx=o.x-e.x,dz=(o.z||0)-(e.z||0);if(dx*ux(e)+dz*uz(e)>0)m=Math.min(m,Math.max(0,Math.hypot(dx,dz)-1.3))}
+    e.vx+=ux(e)*m*6;e.vz+=uz(e)*m*6}
+   lq=q<0?0:q}
+  /* melee skills that do not already dash also carry him forward or back */
+  {const q=sk&&!die&&!air?Math.min(1,an.t/an.a.dur):-1,m0=sk&&{heavy_slash:1.2,blade_flurry:1.3,whirlwind:.8,mana_slash:-.6}[an.id];
+   if(m0&&q>=.2&&sq<.2&&!(PVP&&e!==P)){let m=m0;const o=e===P?E:P;
+    if(m>0&&o&&!o.dead){const dx=o.x-e.x,dz=(o.z||0)-(e.z||0);if(dx*ux(e)+dz*uz(e)>0)m=Math.min(m,Math.max(0,Math.hypot(dx,dz)-1.3))}
+    e.vx+=ux(e)*m*6;e.vz+=uz(e)*m*6}
+   sq=q<0?0:q}
   {const free=!die&&!rolling&&!air,u=!free?-1:sk?Math.min(1,an.t/an.a.dur*sk.length%1):atk&&!lp&&w!=='bow'&&w!=='staff'?(hvy?1-e.heavyT/.84:ap):-1;
-   body.step(u,hvy?1.25:1,free&&!atk&&landT>0&&vsm<=.45?Math.min(1,landT/.22):0,dt)}
+   body.step(-1,1,free&&!atk&&landT>0&&vsm<=.45?Math.min(1,landT/.22):0,dt)}
   inner.position.y=-box.min.y-(air?Math.max(0,node('pelvis').position.y-1.07):0);
   if((e.bzT>0)!==bz){bz=e.bzT>0;mat.userData.em=bz?0x4a0606:0;if(!e.fl)mat.emissive.setHex(mat.userData.em)}
   shield.visible=!!e.blk;shield.scale.setScalar(1+(e.pulse||0)*2)};
