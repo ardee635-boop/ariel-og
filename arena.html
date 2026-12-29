@@ -966,7 +966,7 @@ async function heroGet(u){const url=new URL(u,location.href).href;let c=null,r=n
 function loadHero(){
  if(HERO.p)return HERO.p;
  return HERO.p=Promise.race([
-  heroGet('models/hero.glb.gz?v=20').then(r=>{if(!r.ok)throw new Error('hero.glb '+r.status);return r.arrayBuffer()}).then(bin=>{
+  heroGet('models/hero.glb.gz?v=22').then(r=>{if(!r.ok)throw new Error('hero.glb '+r.status);return r.arrayBuffer()}).then(bin=>{
    const jl=new DataView(bin).getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,jl))),bo=28+jl;
    const TY={5126:Float32Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array},NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
    const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],Ty=TY[a.componentType],n=NC[a.type],size=n*Ty.BYTES_PER_ELEMENT,st=v.byteStride||size,o=bo+(v.byteOffset||0)+(a.byteOffset||0),tight=st===size,out=tight?new Ty(bin.slice(o,o+a.count*size)):new Ty(a.count*n);
@@ -978,7 +978,7 @@ function loadHero(){
     return heroWeapons().then(()=>{URL.revokeObjectURL(url);tex.flipY=false;tex.anisotropy=8;tex.encoding=T.sRGBEncoding;
     const g=geo(J.meshes[0].primitives[0]);g.computeBoundingBox();
     const clips={};for(const a of J.animations){const tr=a.channels.map(c=>{const s=a.samplers[c.sampler],rot=c.target.path==='rotation';return new (rot?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack)('n'+c.target.node+(rot?'.quaternion':'.position'),acc(s.input).array,flt(acc(s.output)))});clips[a.name]=new T.AnimationClip(a.name,-1,tr)}
-    for(const[n,gn]of[['Jog',{thigh:1.25,calf:1.1,upperarm:1.15}],['Run',{thigh:1.45,calf:1.18,upperarm:1.3}],['Sprint',{thigh:1.6,calf:1.2,upperarm:1.4}]])if(clips[n])heroAmp(clips[n],J,gn);
+    for(const[n,gn]of[['Jog',{thigh:1.25,calf:1.1,upperarm:1.15}],['Run',{thigh:1.45,calf:1.18,upperarm:1.3}],['Sprint',{thigh:1.6,calf:1.2,upperarm:1.4}]]);
     Object.assign(HERO,{J,g,geo,clips,tex,box:g.boundingBox,ibm:acc(J.skins[0].inverseBindMatrices).array,speed:{},ok:1})})})}),
   new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),60000))
  ]).catch(x=>{console.warn('hero model failed, using the built-in knight',x);try{toast('Hero model failed: '+(x&&x.message||x))}catch(_){}}).then(()=>{HERO.done=1;[P,...AIS()].forEach(e=>e&&(e.rk||e.kind)==='p'&&reskin(e))})}
@@ -1025,7 +1025,7 @@ function heroBody(node,inner,bones){
    prev=bones.map(b=>b.quaternion.clone());pp.copy(pel.position)},
   /* u = progress through a strike (0..1) or -1; land = landing squash 0..1 */
   step(u,pow,land,dt){
-   let drop=land*.16,fwd=0,front=0,back=0;
+   let drop=land*.34,fwd=0,front=0,back=0;
    if(u>=0){const wind=ss(0,.2,u)*(1-ss(.22,.45,u)),drive=ss(.2,.48,u)*(1-ss(.7,1,u));drop+=(.11*wind+.17*drive)*pow;fwd=(.18*drive-.09*wind)*pow;front=.45*drive*pow;back=.14*drive*pow}
    const k=Math.min(1,dt*25);[drop,fwd,front,back].forEach((v,i)=>c[i]+=(v-c[i])*k);
    if(Math.max(...c.map(Math.abs))<.004)return;
@@ -1036,6 +1036,17 @@ function heroBody(node,inner,bones){
    const hip=wp(pel).addScaledVector(F,c[1]*L).addScaledVector(UP,-c[0]*L);pel.position.copy(pel.parent.worldToLocal(hip));pel.updateMatrixWorld(true);
    legs.forEach((l,i)=>{ik(l,feet[i].addScaledVector(F,(i===lead?c[2]:-c[3])*L),F);setW(l[2],fq[i])})}}}
 
+/* coat tails: each bone lags behind the body and whips back, so the coat flies on runs, spins and leaps */
+function coatSim(node){const C=[];for(const side of['_l','_r'])for(const k of['coat_side','coat_back'])for(let i=1;i<4;i++){const b=node(k+i+side);if(!b)continue;
+  const c=i<3&&node(k+(i+1)+side);C.push({b,off:(c||b).position.clone(),rest:b.quaternion.clone(),tip:null,prev:null})}
+ return dt=>{const f=Math.min(2,dt*60);for(const c of C){c.b.quaternion.copy(c.rest);c.b.updateWorldMatrix(true,false);
+  const at=c.b.getWorldPosition(new T.Vector3()),goal=c.b.localToWorld(c.off.clone()),len=goal.distanceTo(at);
+  if(!c.tip||c.tip.distanceTo(goal)>len*4){c.tip=goal.clone();c.prev=goal.clone()}
+  if(f){const v=c.tip.clone().sub(c.prev).multiplyScalar(Math.pow(.84,f));c.prev.copy(c.tip);c.tip.add(v).lerp(goal,1-Math.pow(.86,f));c.tip.y-=len*.012*f}
+  const want=goal.sub(at).normalize(),got=c.tip.clone().sub(at).normalize(),ang=want.angleTo(got);if(ang>1.1)got.copy(want).lerp(got,1.1/ang).normalize();
+  c.tip.copy(at).addScaledVector(got,len);
+  const q=new T.Quaternion().setFromUnitVectors(want,got).multiply(c.b.getWorldQuaternion(new T.Quaternion()));
+  c.b.quaternion.copy(c.b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));c.b.updateMatrixWorld(true)}}}
 function heroRig(H){
  if(!HERO.ok)return null;
  const{J,g,clips,box}=HERO,joints=new Set(J.skins[0].joints);
@@ -1071,7 +1082,7 @@ function heroRig(H){
  /* closed fingers, borrowed from the dagger idle, for bow and staff */
  const grip=clips.Idle_Daggers.tracks.filter(t=>/quaternion/.test(t.name)).map(t=>{const i=+t.name.split('.')[0].slice(1);return[O[i],new T.Quaternion().fromArray(t.values)]}).filter(([o])=>/thumb|index|middle|ring|pinky/.test(o.name));
 
- const body=heroBody(node,inner,bones),sceneOf=()=>{let o=inner;while(o.parent)o=o.parent;return o.isScene?o:null},trails=[['Sword',.2,1,0x9fd8ff],['Dagger_R',.05,.34,0xc9a6ff],['Dagger_L',.05,.34,0xc9a6ff]].filter(t=>node(t[0])).map(t=>bladeTrail(node(t[0]),t[1],t[2],t[3]));let savedP=null;let lq=0,sq=0;const TRAVEL=[[/^(Bow|Staff)_Heavy/,-.8],[/^(Bow|Staff)/,-.25],[/^(RG12|FG)/,2],[/^RG15/,1.2],[/^RG0[56]/,.9],[/^RG14/,.4],[/^SW19/,3.2],[/^SW12/,2.4],[/^SW06/,1.9],[/^SW(08|09|10)/,1.3],[/^SW05/,1.2],[/^SW04/,.9],[/^SW0[12]/,.6],[/^SW07/,.4],[/^SW03/,-.5]];
+ const coat=coatSim(node),body=heroBody(node,inner,bones),sceneOf=()=>{let o=inner;while(o.parent)o=o.parent;return o.isScene?o:null},trails=[['Sword',.2,1,0x9fd8ff],['Dagger_R',.05,.34,0xc9a6ff],['Dagger_L',.05,.34,0xc9a6ff]].filter(t=>node(t[0])).map(t=>bladeTrail(node(t[0]),t[1],t[2],t[3]));let savedP=null;let lq=0,sq=0;const TRAVEL=[[/^(Bow|Staff)_Heavy/,-.8],[/^(Bow|Staff)/,-.25],[/^(RG12|FG)/,2],[/^RG15/,1.2],[/^RG0[56]/,.9],[/^RG14/,.4],[/^SW19/,3.2],[/^SW12/,2.4],[/^SW06/,1.9],[/^SW(08|09|10)/,1.3],[/^SW05/,1.2],[/^SW04/,.9],[/^SW0[12]/,.6],[/^SW07/,.4],[/^SW03/,-.5]];
  const mix=new T.AnimationMixer(inner),acts={};
  const act=n=>acts[n]||(acts[n]=(()=>{const c=clips[n].clone();c.tracks.forEach(t=>{const[id,prop]=t.name.split('.');t.name=O[+id.slice(1)].name+'.'+prop});return mix.clipAction(c)})());
  let cur=null,name='';
@@ -1138,6 +1149,7 @@ function heroRig(H){
    sq=q<0?0:q}
   {const free=!die&&!rolling&&!air,u=!free?-1:sk?Math.min(1,an.t/an.a.dur*sk.length%1):atk&&!lp&&w!=='bow'&&w!=='staff'?(hvy?1-e.heavyT/.84:ap):-1;
    body.step(-1,1,free&&!atk&&landT>0&&vsm<=.45?Math.min(1,landT/.22):0,dt)}
+  coat(dt);
   {let top=sceneOf();trails.forEach(t=>t(!die&&!!(atk||sk),dt,top))}
   inner.position.y=-box.min.y-(air?Math.max(0,node('pelvis').position.y-1.07):0);
   if((e.bzT>0)!==bz){bz=e.bzT>0;mat.userData.em=bz?0x4a0606:0;if(!e.fl)mat.emissive.setHex(mat.userData.em)}
